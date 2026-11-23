@@ -384,3 +384,42 @@
 @media (prefers-reduced-motion: reduce) {
   .mass-pop, .mass-burst, .mass-draw, .mass-goal { animation-duration: 0.01ms; }
 }
+
+/* ===== محطة الكتلة الذرية ===== */
+@keyframes falcon-flap { 0%, 100% { transform: scaleX(1) rotate(0deg); } 50% { transform: scaleX(0.9) rotate(-6deg); } }
+.falcon-flap { animation: falcon-flap 0.22s ease-in-out infinite; }
+@keyframes gear-spin { to { transform: rotate(360deg); } }
+.gear-spin { animation: gear-spin 2.4s linear infinite; }
+.gear-spin-rev { animation: gear-spin 1.8s linear infinite reverse; }
+@keyframes belt-move { to { transform: translateX(32px); } }
+.belt-move { animation: belt-move 0.8s linear infinite; }
+@keyframes alarm-blink { 50% { opacity: 0.25; } }
+.alarm-blink { animation: alarm-blink 0.5s ease-in-out infinite; }
+@keyframes crowd-bob { 50% { transform: translateY(-4px); } }
+.crowd-bob { animation: crowd-bob 1.6s ease-in-out infinite; }
+@keyframes volley-jump { 0% { transform: translateY(0); } 35% { transform: translateY(-46px); } 60% { transform: translateY(-46px); } 100% { transform: translateY(0); } }
+.volley-jump { animation: volley-jump 0.75s ease-in-out both; }
+@keyframes volley-dig { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(8px) scaleY(0.92); } }
+.volley-dig { animation: volley-dig 0.5s ease-in-out both; }
+/* الكرة: حركة أفقية خطية + قوس رأسي (رمي ثم ضرب ثم عبور الشبكة) */
+@keyframes vb-x { 0%, 22% { transform: translateX(var(--x0)); } 100% { transform: translateX(var(--x1)); } }
+.vb-ball-x { animation: vb-x 1.65s linear both; }
+@keyframes vb-y {
+  0% { transform: translateY(var(--y0)); animation-timing-function: ease-out; }
+  11% { transform: translateY(calc(var(--y0) - 70px)); animation-timing-function: ease-in; }
+  22% { transform: translateY(var(--y0)); animation-timing-function: ease-out; }
+  60% { transform: translateY(var(--ymid)); animation-timing-function: ease-in; }
+  100% { transform: translateY(var(--y1)); }
+}
+.vb-ball-y { animation: vb-y 1.65s linear both; }
+@keyframes vb-y-miss {
+  0% { transform: translateY(var(--y0)); animation-timing-function: ease-out; }
+  11% { transform: translateY(calc(var(--y0) - 70px)); animation-timing-function: ease-in; }
+  22% { transform: translateY(var(--y0)); animation-timing-function: ease-out; }
+  50% { transform: translateY(var(--ymid)); animation-timing-function: ease-in; }
+  100% { transform: translateY(var(--y1)); }
+}
+.vb-ball-y-miss { animation: vb-y-miss 1.65s linear both; }
+@media (prefers-reduced-motion: reduce) {
+  .falcon-flap, .gear-spin, .gear-spin-rev, .belt-move, .alarm-blink, .crowd-bob { animation: none; }
+}

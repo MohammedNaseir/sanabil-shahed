@@ -20,6 +20,9 @@
  *   #/ratio/map         خريطة المحطات الخمس
  *   #/ratio/wheel|who|teach|vault|match   إحدى المحطات
  *   #/ratio/finale      شاشة ختام المختبر
+ *   #/atomic            محطة الكتلة الذرية (شاشة البداية)
+ *   #/atomic/hub        شاشة الألعاب الخمس
+ *   #/atomic/falcon|box|order|factory|volley|finale
  */
 
 export const ELEMENT_IDS = ['ca', 'su', 'si'] as const;
@@ -32,7 +35,10 @@ export type MassStage = typeof MASS_STAGES[number];
 export const RATIO_STAGES = ['welcome', 'map', 'wheel', 'who', 'teach', 'vault', 'match', 'finale'] as const;
 export type RatioStage = typeof RATIO_STAGES[number];
 
-export type ViewName = 'reception' | 'lab_selection' | 'questions' | 'review' | 'atom_hub' | 'atom_gate' | 'elements_hub' | 'element_lab' | 'finale' | 'mass' | 'ratio';
+export const ATOMIC_STAGES = ['welcome', 'hub', 'falcon', 'box', 'order', 'factory', 'volley', 'finale'] as const;
+export type AtomicStage = typeof ATOMIC_STAGES[number];
+
+export type ViewName = 'reception' | 'lab_selection' | 'questions' | 'review' | 'atom_hub' | 'atom_gate' | 'elements_hub' | 'element_lab' | 'finale' | 'mass' | 'ratio' | 'atomic';
 
 export interface Route {
   view: ViewName;
@@ -43,6 +49,8 @@ export interface Route {
   stage?: MassStage;
   /** شاشة مختبر النسب الثابتة (تظهر في مسار ratio فقط). */
   rstage?: RatioStage;
+  /** شاشة محطة الكتلة الذرية (تظهر في مسار atomic فقط). */
+  astage?: AtomicStage;
 }
 
 export const HOME_ROUTE: Route = { view: 'reception', gate: null, lab: null };
@@ -65,6 +73,12 @@ export function parseHash(hash: string): { route: Route; valid: boolean } {
       return second ? bad(r('review')) : ok(r('review'));
     case 'finale':
       return second ? bad(r('finale')) : ok(r('finale'));
+    case 'atomic': {
+      const atomic = (astage: AtomicStage): Route => ({ view: 'atomic', gate: null, lab: null, astage });
+      if (!second) return ok(atomic('welcome'));
+      if ((ATOMIC_STAGES as readonly string[]).includes(second) && second !== 'welcome') return ok(atomic(second as AtomicStage));
+      return bad(atomic('welcome'));
+    }
     case 'ratio': {
       const ratio = (rstage: RatioStage): Route => ({ view: 'ratio', gate: null, lab: null, rstage });
       if (!second) return ok(ratio('welcome'));
@@ -103,11 +117,12 @@ export function formatHash(route: Route): string {
     case 'atom_gate': return route.gate != null ? `#/atom/${route.gate + 1}` : '#/atom';
     case 'elements_hub': return '#/elements';
     case 'element_lab': return route.lab ? `#/elements/${route.lab}` : '#/elements';
+    case 'atomic': return !route.astage || route.astage === 'welcome' ? '#/atomic' : `#/atomic/${route.astage}`;
     case 'ratio': return !route.rstage || route.rstage === 'welcome' ? '#/ratio' : `#/ratio/${route.rstage}`;
     case 'mass': return !route.stage || route.stage === 'intro' ? '#/mass' : `#/mass/${route.stage}`;
   }
 }
 
 export function sameRoute(a: Route, b: Route) {
-  return a.view === b.view && a.gate === b.gate && a.lab === b.lab && a.stage === b.stage && a.rstage === b.rstage;
+  return a.view === b.view && a.gate === b.gate && a.lab === b.lab && a.stage === b.stage && a.rstage === b.rstage && a.astage === b.astage;
 }

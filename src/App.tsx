@@ -22,7 +22,7 @@ import { NoticeToast, type Notice } from './components/NoticeToast';
 import { Student, LabSession } from './types';
 import { sounds } from './utils/audio';
 import confetti from './utils/confetti';
-import { type Route, type ElementId, type MassStage, type RatioStage, HOME_ROUTE, formatHash, parseHash, sameRoute } from './utils/routing';
+import { type Route, type ElementId, type MassStage, type RatioStage, type AtomicStage, HOME_ROUTE, formatHash, parseHash, sameRoute } from './utils/routing';
 import { usePolling } from './utils/usePolling';
 import {
   GUEST_SCOPE, type Progress, type NotebookPage, applyServerStudent, emptyProgress, loadProgress, loadStudent, loadStudentKey,
@@ -38,6 +38,7 @@ const AtomGatePage = lazy(() => import('./labs/AtomGate').then(m => ({ default: 
 const ElementsHub = lazy(() => import('./labs/Elements').then(m => ({ default: m.ElementsHub })));
 const ElementLabPage = lazy(() => import('./labs/Elements').then(m => ({ default: m.ElementLabPage })));
 const Finale = lazy(() => import('./labs/Elements').then(m => ({ default: m.Finale })));
+const AtomicLab = lazy(() => import('./labs/atomic/AtomicLab').then(m => ({ default: m.AtomicLab })));
 const RatioLab = lazy(() => import('./labs/ratio/RatioLab').then(m => ({ default: m.RatioLab })));
 const MassLab = lazy(() => import('./labs/mass/MassLab').then(m => ({ default: m.MassLab })));
 const TeacherDashboard = lazy(() => import('./components/TeacherDashboard').then(m => ({ default: m.TeacherDashboard })));
@@ -96,6 +97,7 @@ export default function App() {
     lab: (lab: ElementId) => navigate({ view: 'element_lab', gate: null, lab }),
     finale: () => navigate({ view: 'finale', gate: null, lab: null }),
     mass: (stage: MassStage = 'intro') => navigate({ view: 'mass', gate: null, lab: null, stage }),
+    atomic: (astage: AtomicStage = 'welcome') => navigate({ view: 'atomic', gate: null, lab: null, astage }),
     ratio: (rstage: RatioStage = 'welcome') => navigate({ view: 'ratio', gate: null, lab: null, rstage }),
   }), [navigate]);
 
@@ -403,7 +405,7 @@ export default function App() {
   const atomAttempted = Object.keys(progress.tasks).filter(t => t.startsWith('at.')).length;
   const elDone = elementStationsDone(progress.tasks);
 
-  const isSectionView = currentView === 'lab_selection' || currentView === 'questions' || currentView === 'review' || currentView === 'mass' || currentView === 'ratio';
+  const isSectionView = currentView === 'lab_selection' || currentView === 'questions' || currentView === 'review' || currentView === 'mass' || currentView === 'ratio' || currentView === 'atomic';
 
   const notebookLab: LabId = route.view === 'element_lab' && route.lab ? route.lab : 'at';
 
@@ -450,6 +452,13 @@ export default function App() {
             {currentView === 'questions' && (
               <QuestionsSection
                 labs={[{
+                  id: 'atomic',
+                  title: 'محطة الكتلة الذرية',
+                  tag: 'مختبر الأسئلة · الكتلة الذرية ووحدة الكتل الذرية',
+                  description: 'خمس ألعاب: اقتنص يا صقر الإجابة، صندوق الأسرار، رتّب وأنقذ الموقف، مصنع الأرقام، ودوري صقور الكيمياء بالكرة الطائرة.',
+                  cta: 'الدخول إلى محطة الكتلة الذرية',
+                  onOpen: () => go.atomic('welcome'),
+                }, {
                   id: 'ratio',
                   title: 'مختبر النسب الثابتة',
                   tag: 'مختبر الأسئلة · قانون النسب الثابتة',
@@ -467,6 +476,13 @@ export default function App() {
                 onSections={go.labs}
                 onReview={go.review}
               />
+            )}
+            {currentView === 'atomic' && (
+              <LazyBoundary>
+                <Suspense fallback={<LoadingPanel />}>
+                  <AtomicLab key={scope} scope={scope} studentName={currentStudent?.fullName ?? null} stage={route.astage ?? 'welcome'} onStage={s => go.atomic(s)} onExit={go.questions} />
+                </Suspense>
+              </LazyBoundary>
             )}
             {currentView === 'ratio' && (
               <LazyBoundary>
