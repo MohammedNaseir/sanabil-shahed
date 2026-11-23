@@ -28,7 +28,7 @@ import {
   GUEST_SCOPE, type Progress, type NotebookPage, applyServerStudent, emptyProgress, loadProgress, loadStudent, loadStudentKey,
   mergeJournal, mergeProgress, removeProgress, saveProgress, saveStudent, saveStudentKey,
 } from './utils/studentStore';
-import { type SyncState, clearQueue, enqueueTask, flushQueue, loadQueue } from './utils/scoreQueue';
+import { type SyncState, clearQueue, enqueueReset, enqueueTask, flushQueue, loadResets, pendingCount } from './utils/scoreQueue';
 import { TASK_POINTS, isTaskId, labTotals, ATOM_TASK_COUNT, ELEMENT_STATION_COUNT, elementStationsDone, type LabId } from './content/tasks';
 import { LabContext, type LabRuntime, type NoteKind } from './engine/shared';
 
@@ -196,15 +196,16 @@ export default function App() {
     }
     setCurrentStudent(next);
     const current = progressStateRef.current;
-    const reset = current.scope === server.id && applyServerStudent(current.progress, server).wasReset;
-    setProgressState(ps => (ps.scope !== server.id ? ps : { scope: ps.scope, progress: applyServerStudent(ps.progress, server).progress }));
+    const blocked = loadResets(server.id).map(r => r.prefix);
+    const reset = current.scope === server.id && applyServerStudent(current.progress, server, blocked).wasReset;
+    setProgressState(ps => (ps.scope !== server.id ? ps : { scope: ps.scope, progress: applyServerStudent(ps.progress, server, blocked).progress }));
     if (reset) setNotice({ tone: 'info', text: 'صفّرت المعلمة النقاط لبدء جولة جديدة. بالتوفيق!' });
   }, [setCurrentStudent]);
 
   const syncNow = useCallback(async () => {
     const s = studentRef.current;
     if (!s || s.isLocal) return;
-    if (loadQueue(s.id).length === 0) {
+    if (pendingCount(s.id) === 0) {
       setSyncState(s.status === 'approved' ? 'saved' : 'waiting_approval');
       return;
     }
@@ -240,13 +241,13 @@ export default function App() {
       if (typeof data.announcement === 'string') {
         setSession(prev => ({ ...(prev || DEFAULT_SESSION), isOpen: data.sessionIsOpen, announcement: data.announcement, elementsUnlocked: Boolean(data.elementsUnlocked) }));
       }
-      if (data.student.status === 'approved' && loadQueue(s.id).length > 0) await syncNow();
-      else if (loadQueue(s.id).length > 0) setSyncState('waiting_approval');
+      if (data.student.status === 'approved' && pendingCount(s.id) > 0) await syncNow();
+      else if (pendingCount(s.id) > 0) setSyncState('waiting_approval');
       else setSyncState(data.student.status === 'approved' ? 'saved' : 'waiting_approval');
     } catch {
       if (studentRef.current?.id === s.id) {
         setServerReachable(false);
-        if (loadQueue(s.id).length > 0) setSyncState('offline');
+        if (pendingCount(s.id) > 0) setSyncState('offline');
       }
     }
   }, [applyServer, handleStudentRemoved, syncNow]);
@@ -322,7 +323,20 @@ export default function App() {
     return () => clearTimeout(id);
   }, [journalSig, currentStudent?.id, studentKey, serverReachable, pushJournal]);
 
-  const labRuntime: LabRuntime = useMemo(() => ({ tasks: progress.tasks, award, note, conclude }), [progress.tasks, award, note, conclude]);
+  /** يمسح نقاط لعبة (مهام تبدأ ببادئة) محلياً، ويطلب مسحها من الخادم للطالب المسجّل. */
+  const resetTasks = useCallback((prefix: string) => {
+    const kept: Record<string, number> = {};
+    for (const [id, v] of Object.entries(tasksRef.current)) if (!id.startsWith(prefix)) kept[id] = v;
+    tasksRef.current = kept;
+    updateProgress(p => ({ ...p, tasks: Object.fromEntries(Object.entries(p.tasks).filter(([id]) => !id.startsWith(prefix))) }));
+    const s = studentRef.current;
+    if (s && !s.isLocal) {
+      enqueueReset(s.id, prefix, progressStateRef.current.progress.epoch);
+      void syncNow();
+    }
+  }, [updateProgress, syncNow]);
+
+  const labRuntime: LabRuntime = useMemo(() => ({ tasks: progress.tasks, award, note, conclude, resetTasks }), [progress.tasks, award, note, conclude, resetTasks]);
 
   // كل المختبرات مفتوحة دائماً: التنقّل حرّ دون تسلسل إجباري بين الذرة والعناصر.
 
@@ -399,7 +413,7 @@ export default function App() {
   // =================== قيم العرض ===================
 
   const displayStudent: Student | null = currentStudent
-    ? { ...currentStudent, totalPoints: totals.total, labPoints: { at: totals.at, ca: totals.ca, su: totals.su, si: totals.si, ms: totals.ms, rt: totals.rt } }
+    ? { ...currentStudent, totalPoints: totals.total, labPoints: { at: totals.at, ca: totals.ca, su: totals.su, si: totals.si, ms: totals.ms, rt: totals.rt, ak: totals.ak } }
     : null;
 
   const atomAttempted = Object.keys(progress.tasks).filter(t => t.startsWith('at.')).length;

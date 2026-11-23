@@ -142,7 +142,7 @@ export function mergeJournal(p: Progress, journal: Student['journal']): Progress
  * يحدّث التقدّم المحلي بما يعرفه الخادم.
  * إذا صفّرت المعلمة النقاط (epoch أكبر) تُمسح المهام المحلية القديمة أولاً.
  */
-export function applyServerStudent(p: Progress, s: Student): { progress: Progress; wasReset: boolean } {
+export function applyServerStudent(p: Progress, s: Student, blockedPrefixes: string[] = []): { progress: Progress; wasReset: boolean } {
   const serverEpoch = Number(s.scoreEpoch) || 0;
   let base = p;
   let wasReset = false;
@@ -151,5 +151,8 @@ export function applyServerStudent(p: Progress, s: Student): { progress: Progres
     base = { ...p, tasks: {}, epoch: serverEpoch, unlockSeen: false };
   }
   // المحلي أولاً: نتيجة أول محاولة على هذا الجهاز لا تتغير، ونضيف ما سجّله الخادم من أجهزة أخرى
-  return { progress: { ...base, tasks: { ...cleanTasks(s.tasks), ...base.tasks } }, wasReset };
+  const serverTasks = cleanTasks(s.tasks);
+  // ألعاب طُلب مسحها ولم يؤكد الخادم المسح بعد: لا نُعيد نقاطها القديمة
+  for (const id of Object.keys(serverTasks)) if (blockedPrefixes.some(x => id.startsWith(x))) delete serverTasks[id];
+  return { progress: { ...base, tasks: { ...serverTasks, ...base.tasks } }, wasReset };
 }

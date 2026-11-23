@@ -153,6 +153,7 @@ export const Order: React.FC<{ api: AtomicApi; onBack: () => void; onReset: () =
   const [phase, setPhase] = useState<'intro' | 'play' | 'result'>(saved ? 'result' : 'intro');
   const [idx, setIdx] = useState(0);
   const [pts, setPts] = useState(saved?.pts ?? 0);
+  const [per, setPer] = useState<number[]>([]);
 
   return (
     <GameShell meta={META} points={pts} onBack={onBack} onReset={onReset}>
@@ -160,10 +161,10 @@ export const Order: React.FC<{ api: AtomicApi; onBack: () => void; onReset: () =
       {phase === 'play' && (
         <div className="max-w-4xl mx-auto">
           <Round key={idx} idx={idx} last={idx === ORDER_ITEMS.length - 1}
-            onSolved={p => setPts(x => x + p)}
+            onSolved={p => { setPts(x => x + p); setPer(a => { const n = [...a]; n[idx] = p; return n; }); }}
             onNext={() => {
               if (idx < ORDER_ITEMS.length - 1) { setIdx(idx + 1); return; }
-              api.setResult('order', { pts, correct: ORDER_ITEMS.length, total: ORDER_ITEMS.length });
+              api.commit('order', Object.fromEntries(ORDER_ITEMS.map((_, k) => [String(k), per[k] ?? 0])));
               setPhase('result');
             }} />
         </div>

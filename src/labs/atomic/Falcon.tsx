@@ -22,6 +22,7 @@ export const Falcon: React.FC<{ api: AtomicApi; onBack: () => void; onReset: () 
   const [i, setI] = useState(0);
   const [pts, setPts] = useState(saved?.pts ?? 0);
   const [correctN, setCorrectN] = useState(saved?.correct ?? 0);
+  const [perQ, setPerQ] = useState<number[]>([]);
   const [chosen, setChosen] = useState<number | null>(null);
   const [flying, setFlying] = useState(false);
   const [shown, setShown] = useState(false);
@@ -45,6 +46,7 @@ export const Falcon: React.FC<{ api: AtomicApi; onBack: () => void; onReset: () 
       setFlying(false);
       setShown(true);
       setMsg(pick(ok ? OK_PHRASES : NO_PHRASES));
+      setPerQ(a => { const n = [...a]; n[i] = ok ? PTS : 0; return n; });
       if (ok) { setPts(p => p + PTS); setCorrectN(c => c + 1); sounds.correct(); goldBurst(55); } else sounds.wrong();
     }, FLY_MS + 150);
   };
@@ -54,8 +56,7 @@ export const Falcon: React.FC<{ api: AtomicApi; onBack: () => void; onReset: () 
     if (i < FALCON_QUESTIONS.length - 1) {
       setI(i + 1); setChosen(null); setShown(false); setPos(null); setMsg('');
     } else {
-      const total = { pts: pts, correct: correctN, total: FALCON_QUESTIONS.length };
-      api.setResult('falcon', total);
+      api.commit('falcon', Object.fromEntries(FALCON_QUESTIONS.map((_, k) => [String(k), perQ[k] ?? 0])));
       setPhase('result');
     }
   };

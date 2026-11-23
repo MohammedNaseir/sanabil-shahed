@@ -167,8 +167,7 @@ export const Volley: React.FC<{ api: AtomicApi; onBack: () => void; onReset: () 
     sounds.click();
     if (qi < VOLLEY_QUESTIONS.length - 1) { setRoundStart(score); startQuestion(qi + 1); return; }
     // نهاية المباراة
-    const correct = score[0] + score[1];
-    api.setResult('volley', { pts: MATCH_BONUS, correct, total: VOLLEY_QUESTIONS.length }, { a: nm(0), b: nm(1), ga: score[0], gb: score[1] });
+    api.commit('volley', { done: MATCH_BONUS }, { a: nm(0), b: nm(1), ga: score[0], gb: score[1] });
     sounds.whistle();
     if (score[0] !== score[1]) { sounds.victory(); sounds.applause(3); goldBurst(100); }
     setPhase('final');

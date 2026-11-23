@@ -16,7 +16,7 @@ class MemoryStorage {
 const storage = new MemoryStorage();
 (globalThis as unknown as { window: unknown }).window = { localStorage: storage };
 
-const { enqueueTask, loadQueue, flushQueue } = await import('../src/utils/scoreQueue');
+const { enqueueTask, loadQueue, flushQueue, enqueueReset, loadResets, pendingCount } = await import('../src/utils/scoreQueue');
 const { applyServerStudent, emptyProgress, loadProgress, saveProgress, mergeProgress } = await import('../src/utils/studentStore');
 
 type Reply = { status: number; body?: unknown } | 'network';
@@ -128,4 +128,43 @@ test('التقدّم مخزّن لكل هوية، والدفتر يُدمج دو
   const merged = mergeProgress(loadProgress('SQR-Si-2'), loadProgress('guest'));
   assert.deepEqual(merged.tasks, { 'at.0.0': 1, 'at.0.1': 1 });
   assert.equal(merged.notebook.ca.p, 'توقعي');
+});
+
+test('إعادة لعبة: تُحذف نتائجها القديمة من الطابور ويُرسل المسح قبل النقاط الجديدة', async () => {
+  enqueueTask('A', 'ak.falcon.0', 10, 0);
+  enqueueTask('A', 'ak.box.0', 20, 0);
+  enqueueReset('A', 'ak.falcon.', 0);
+  assert.deepEqual(loadQueue('A').map(i => i.taskId), ['ak.box.0'], 'نتيجة اللعبة المعادة لا تُرسل');
+  assert.equal(pendingCount('A'), 2);
+  enqueueReset('A', 'ak.falcon.', 0);
+  assert.equal(loadResets('A').length, 1, 'لا يتكرر طلب المسح');
+  enqueueTask('A', 'ak.falcon.0', 10, 0); // نتيجة جديدة بعد الإعادة
+
+  const f = fakeFetch([]);
+  const r = await flushQueue('A', 'k', f.impl);
+  assert.equal(r.state, 'saved');
+  assert.deepEqual((f.calls as { prefix?: string; taskId?: string }[]).map(c => c.prefix ?? c.taskId), ['ak.falcon.', 'ak.box.0', 'ak.falcon.0']);
+  assert.equal(pendingCount('A'), 0);
+});
+
+test('طلب المسح ينتظر عند انقطاع الاتصال ولا يضيع، ولا تُرسل النقاط قبله', async () => {
+  enqueueReset('B', 'ak.order.', 0);
+  enqueueTask('B', 'ak.order.0', 20, 0);
+  let f = fakeFetch(['network']);
+  let r = await flushQueue('B', 'k', f.impl);
+  assert.equal(r.state, 'offline');
+  assert.equal(f.calls.length, 1, 'توقّف عند أول فشل');
+  assert.equal(loadResets('B').length, 1);
+  assert.equal(loadQueue('B').length, 1);
+  f = fakeFetch([]);
+  r = await flushQueue('B', 'k', f.impl);
+  assert.equal(r.state, 'saved');
+  assert.equal(pendingCount('B'), 0);
+});
+
+test('نقاط الخادم القديمة للعبة بانتظار مسحها لا تعود إلى التقدّم المحلي', () => {
+  const p = { ...emptyProgress(), tasks: { 'ak.box.0': 15 } };
+  const server = { id: 'A', tasks: { 'ak.falcon.0': 10, 'ak.box.0': 15, 'at.0.0': 1 }, scoreEpoch: 0 } as never;
+  assert.deepEqual(applyServerStudent(p, server, ['ak.falcon.']).progress.tasks, { 'at.0.0': 1, 'ak.box.0': 15 });
+  assert.deepEqual(applyServerStudent(p, server).progress.tasks, { 'ak.falcon.0': 10, 'at.0.0': 1, 'ak.box.0': 15 });
 });

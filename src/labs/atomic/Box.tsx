@@ -54,7 +54,7 @@ export const Box: React.FC<{ api: AtomicApi; onBack: () => void; onReset: () => 
 
   const finish = (nextDone: Record<number, number>) => {
     if (Object.keys(nextDone).length === BOX_ITEMS.length) {
-      api.setResult('box', { pts: Object.values(nextDone).reduce((a, b) => a + b, 0), correct: BOX_ITEMS.length, total: BOX_ITEMS.length });
+      api.commit('box', Object.fromEntries(Object.entries(nextDone).map(([k, v]) => [k, v])));
     }
   };
 

@@ -206,12 +206,10 @@ export const Factory: React.FC<{ api: AtomicApi; onBack: () => void; onReset: ()
   const allDone = FACTORY_PROBLEMS.every((_, k) => problemDone(k));
 
   const onPart = (part: FactoryPart, p: number) => {
-    setDone(d => {
-      if (d[part.id] != null) return d;
-      const nd = { ...d, [part.id]: p };
-      if (Object.keys(nd).length === total) api.setResult('factory', { pts: Object.values(nd).reduce((a, b) => a + b, 0), correct: total, total });
-      return nd;
-    });
+    if (done[part.id] != null) return;
+    const nd = { ...done, [part.id]: p };
+    setDone(nd);
+    if (Object.keys(nd).length === total) api.commit('factory', nd);
   };
 
   return (

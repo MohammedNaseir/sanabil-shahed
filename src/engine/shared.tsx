@@ -73,6 +73,8 @@ export interface LabRuntime {
   note: (lab: string, kind: NoteKind, line: string) => void;
   /** استنتاج تجربة يظهر في تقرير الإنجاز. */
   conclude: (lab: string, tag: string, sum: string) => void;
+  /** يمسح نقاط لعبة (مهام تبدأ ببادئة) محلياً ومن الخادم. */
+  resetTasks?: (prefix: string) => void;
 }
 
 export const LabContext = createContext<LabRuntime>({
