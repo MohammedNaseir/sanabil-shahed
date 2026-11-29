@@ -12,7 +12,7 @@ import { RESET_QUESTION, type GameMeta } from './data';
 
 export { Banner, Choice, GOLD, GoldBtn, QuietBtn, Txt, goldBurst } from '../mass/ui';
 
-const ConfirmReset: React.FC<{ onYes: () => void; onNo: () => void }> = ({ onYes, onNo }) => {
+export const ConfirmReset: React.FC<{ onYes: () => void; onNo: () => void }> = ({ onYes, onNo }) => {
   const { dialogProps, titleId } = useDialog(onNo);
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center p-5 bg-slate-950/75 backdrop-blur-sm" dir="rtl">

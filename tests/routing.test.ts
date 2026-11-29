@@ -25,6 +25,9 @@ test('كل مسار صالح يتحول إلى hash ويعود كما هو', () 
     { view: 'atomic', gate: null, lab: null, astage: 'welcome' },
     { view: 'atomic', gate: null, lab: null, astage: 'hub' },
     { view: 'atomic', gate: null, lab: null, astage: 'volley' },
+    { view: 'isotopes', gate: null, lab: null, istage: 'hub' },
+    { view: 'isotopes', gate: null, lab: null, istage: 'clock' },
+    { view: 'isotopes', gate: null, lab: null, istage: 'match' },
   ];
   for (const r of routes) {
     const { route, valid } = parseHash(formatHash(r));
@@ -45,6 +48,8 @@ test('الروابط غير الصالحة تعود لمكان آمن', () => {
   assert.deepEqual(parseHash('#/silicon/falcon'), { route: HOME_ROUTE, valid: false }, 'روابط النسخة القديمة تعود للبداية');
   assert.deepEqual(parseHash('#/mass/nope'), { route: { view: 'mass', gate: null, lab: null, stage: 'intro' }, valid: false });
   assert.equal(parseHash('#/mass/hub/extra').valid, false);
+  assert.deepEqual(parseHash('#/isotopes/zzz'), { route: { view: 'isotopes', gate: null, lab: null, istage: 'hub' }, valid: false });
+  assert.equal(formatHash({ view: 'isotopes', gate: null, lab: null, istage: 'balloon' }), '#/isotopes/balloon');
   assert.deepEqual(parseHash('#/atomic/zzz'), { route: { view: 'atomic', gate: null, lab: null, astage: 'welcome' }, valid: false });
   assert.equal(formatHash({ view: 'atomic', gate: null, lab: null, astage: 'factory' }), '#/atomic/factory');
   assert.deepEqual(parseHash('#/ratio/zzz'), { route: { view: 'ratio', gate: null, lab: null, rstage: 'welcome' }, valid: false });

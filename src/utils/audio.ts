@@ -229,6 +229,25 @@ class SoundSystem {
     } catch {}
   }
 
+  // ركلة كرة: نقرة جافة منخفضة
+  kick() {
+    if (!this.enabled) return;
+    this.initCtx();
+    if (!this.ctx) return;
+    try {
+      const t0 = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(180, t0);
+      osc.frequency.exponentialRampToValueAtTime(60, t0 + 0.12);
+      g.gain.setValueAtTime(0.3, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t0); osc.stop(t0 + 0.18);
+    } catch {}
+  }
+
   // تصفيق جمهور
   applause(seconds = 2) {
     if (!this.enabled) return;

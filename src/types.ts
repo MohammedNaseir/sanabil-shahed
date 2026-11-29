@@ -6,6 +6,7 @@ export interface LabPoints {
   ms: number;
   rt: number;
   ak: number;
+  iso: number;
 }
 
 export interface ProgressSummary {

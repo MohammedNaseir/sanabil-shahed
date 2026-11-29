@@ -139,7 +139,25 @@ export const SectionsScreen: React.FC<{ onQuestions: () => void; onReview: () =>
  * مختبرات الأسئلة الخاصة بالدروس (لكل درس مختبره) تُمرَّر من App.
  * القسم منفصل تماماً عن مختبرات المراجعة، فلا يظهر فيه مختبر الذرة ولا مختبر العناصر.
  */
-export interface QuestionLabCard { id: string; title: string; tag: string; description: string; cta: string; onOpen: () => void }
+export interface QuestionLabCard { id: string; title: string; tag: string; description: string; cta: string; onOpen: () => void; art?: React.ReactNode }
+
+/** تصميم بطاقة النظائر: ذرتان لهما العدد نفسه من البروتونات وتختلفان في عدد النيوترونات، ويمتد بينهما طيف الكتلة. */
+export const IsotopeArt: React.FC = () => (
+  <svg viewBox="0 0 96 96" className="w-full h-full" aria-hidden="true" fill="none">
+    <g>
+      <circle cx="26" cy="34" r="17" fill="#13265a" stroke="#ddb455" strokeWidth="2.5" />
+      {[[22, 30], [30, 30], [26, 38]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4.2" fill={i < 2 ? '#d9495f' : '#cfd9f5'} />)}
+      <ellipse cx="26" cy="34" rx="24" ry="8" stroke="#6f9bf5" strokeWidth="1.3" transform="rotate(-25 26 34)" /><circle cx="46" cy="25" r="2.6" fill="#6f9bf5" />
+    </g>
+    <g>
+      <circle cx="70" cy="34" r="17" fill="#13265a" stroke="#ddb455" strokeWidth="2.5" />
+      {[[65, 29], [74, 29], [65, 38], [74, 38], [69.5, 33.5]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3.8" fill={i < 2 ? '#d9495f' : '#cfd9f5'} />)}
+      <ellipse cx="70" cy="34" rx="24" ry="8" stroke="#6f9bf5" strokeWidth="1.3" transform="rotate(25 70 34)" /><circle cx="90" cy="44" r="2.6" fill="#6f9bf5" />
+    </g>
+    <path d="M8 88 H88" stroke="#ddb455" strokeWidth="2" strokeLinecap="round" />
+    {[[18, 14], [30, 30], [42, 20], [58, 36], [70, 12], [82, 24]].map(([x, h], i) => <rect key={i} x={x - 3} y={88 - h - 4} width="6" height={h + 4} rx="2" fill={i === 3 ? '#ddb455' : '#4a7be6'} />)}
+  </svg>
+);
 
 export const QuestionsSection: React.FC<{ labs: QuestionLabCard[]; onSections: () => void; onReview: () => void }> = ({ labs, onSections, onReview }) => (
   <div className="py-4 sm:py-8">
@@ -150,7 +168,7 @@ export const QuestionsSection: React.FC<{ labs: QuestionLabCard[]; onSections: (
         {labs.map(l => (
           <article key={l.id} className="section-card rounded-[28px] p-6 sm:p-8 flex flex-col text-right">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 shrink-0 rounded-2xl p-3 bg-slate-950/50 border hairline"><FlaskIcon /></div>
+              <div className="w-16 h-16 shrink-0 rounded-2xl p-2.5 bg-slate-950/50 border hairline">{l.art ?? <FlaskIcon />}</div>
               <div>
                 <h2 className="font-display text-2xl sm:text-3xl text-white leading-tight">{l.title}</h2>
                 <p className="mt-1 text-sm text-amber-300">{l.tag}</p>

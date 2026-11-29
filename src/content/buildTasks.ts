@@ -8,6 +8,7 @@ import type { ElementStation, Item } from './types';
 import { massTaskTable } from './massTasks';
 import { ratioTaskTable } from './ratioTasks';
 import { atomicTaskTable } from './atomicTasks';
+import { isoTaskTable } from './isoTasks';
 import { WHEEL_POINTS } from './wheel';
 
 const itemPoints = (it: Item) => it.p ?? 1;
@@ -40,5 +41,5 @@ export function buildTaskTable(): Record<string, number> {
       table[`${L.id}.${s.id}.done`] = 0;
     }
   }
-  return { ...table, ...massTaskTable(), ...ratioTaskTable(), ...atomicTaskTable() };
+  return { ...table, ...massTaskTable(), ...ratioTaskTable(), ...atomicTaskTable(), ...isoTaskTable() };
 }

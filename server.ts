@@ -116,7 +116,7 @@ function requireTeacher(req: Request, res: Response, next: NextFunction): void {
 const DATA_DIR = path.resolve(process.env.LAB_DATA_DIR || path.join(ROOT, 'data'));
 const DB_FILE = path.join(DATA_DIR, 'lab-store.json');
 
-type LabPoints = { at: number; ca: number; su: number; si: number; ms: number; rt: number; ak: number };
+type LabPoints = { at: number; ca: number; su: number; si: number; ms: number; rt: number; ak: number; iso: number };
 
 export interface Journal {
   notebook: Record<string, { p: string; o: string; c: string }>;
@@ -218,7 +218,7 @@ const DEFAULT_SESSION: LabSessionConfig = {
 
 function recalcTotals(s: StudentRecord) {
   const t = labTotals(s.tasks);
-  s.labPoints = { at: t.at, ca: t.ca, su: t.su, si: t.si, ms: t.ms, rt: t.rt, ak: t.ak };
+  s.labPoints = { at: t.at, ca: t.ca, su: t.su, si: t.si, ms: t.ms, rt: t.rt, ak: t.ak, iso: t.iso };
   s.totalPoints = t.total;
 }
 
@@ -261,7 +261,7 @@ function normalizeStudent(raw: Partial<StudentRecord> & { id: string }): Student
     falconTitle: raw.falconTitle || 'صقر كيميائي - باحث مختبر',
     affiliation: raw.affiliation || 'صقور أ. شهد في منصة سنابل',
     tasks: cleanTasks(raw.tasks),
-    labPoints: { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 0, ak: 0 },
+    labPoints: { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 0, ak: 0, iso: 0 },
     totalPoints: 0,
     ...(legacy ? { legacy } : {}),
     ...(raw.journal ? { journal: cleanJournal(raw.journal) } : {}),
@@ -564,7 +564,7 @@ app.post('/api/student/score', (req: Request, res: Response): void => {
 });
 
 /** يمسح نقاط لعبة واحدة من «محطة الكتلة الذرية» (إعادة اللعبة من البداية) دون المساس ببقية المختبرات. */
-const RESETTABLE_PREFIXES = ['ak.falcon.', 'ak.box.', 'ak.order.', 'ak.factory.', 'ak.volley.'];
+const RESETTABLE_PREFIXES = ['ak.falcon.', 'ak.box.', 'ak.order.', 'ak.factory.', 'ak.volley.', 'iso.clock.', 'iso.box.', 'iso.balloon.', 'iso.match.'];
 
 app.post('/api/student/reset-game', (req: Request, res: Response): void => {
   const { studentId, studentKey, prefix, epoch } = req.body || {};

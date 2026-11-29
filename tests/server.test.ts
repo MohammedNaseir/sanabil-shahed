@@ -156,14 +156,14 @@ test('دورة الطالب الكاملة: تسجيل، اعتماد، نقاط
   r = await srv.call('POST', '/api/student/score', { studentId: student.id, studentKey: key, taskId: 'at.1.0', points: 2, epoch: 0 });
   r = await srv.call('POST', '/api/student/score', { studentId: student.id, studentKey: key, taskId: 'ca.g4.0', points: 1, epoch: 0 });
   r = await srv.call('POST', '/api/student/score', { studentId: student.id, studentKey: key, taskId: 'ca.c2.done', points: 0, epoch: 0 });
-  assert.deepEqual(r.data.student.labPoints, { at: 2, ca: 1, su: 0, si: 0, ms: 0, rt: 0, ak: 0 });
+  assert.deepEqual(r.data.student.labPoints, { at: 2, ca: 1, su: 0, si: 0, ms: 0, rt: 0, ak: 0, iso: 0 });
   assert.equal(r.data.student.totalPoints, 3);
   assert.equal(r.data.student.summary.elementStations, 1);
 
   r = await srv.call('GET', '/api/leaderboard');
   const entry = r.data.leaderboard.find((e: { id: string }) => e.id === student.id);
   assert.equal(entry.totalPoints, 3);
-  assert.deepEqual(entry.labPoints, { at: 2, ca: 1, su: 0, si: 0, ms: 0, rt: 0, ak: 0 });
+  assert.deepEqual(entry.labPoints, { at: 2, ca: 1, su: 0, si: 0, ms: 0, rt: 0, ak: 0, iso: 0 });
   assert.equal(entry.tasks, undefined, 'لوحة الشرف لا تكشف سجل المهام');
 
   // المعلمة تفتح مختبر العناصر للجميع
@@ -339,9 +339,9 @@ test('عجلة الصقور: نقطتان أو نقطة لكل سؤال، تُح
   assert.equal((await score('ca.wheel.1', 1)).status, 200);
   r = await score('ca.wheel.1', 2);
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 3, su: 0, si: 0, ms: 0, rt: 0, ak: 0 }, 'السؤال لا يُحتسب مرتين');
+  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 3, su: 0, si: 0, ms: 0, rt: 0, ak: 0, iso: 0 }, 'السؤال لا يُحتسب مرتين');
   r = await score('su.wheel.0', 2);
-  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 3, su: 2, si: 0, ms: 0, rt: 0, ak: 0 });
+  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 3, su: 2, si: 0, ms: 0, rt: 0, ak: 0, iso: 0 });
 });
 
 test('توجيه أ. شهد: النص السابق يُستبدل بالجديد، ونص المعلمة الخاص يبقى', async () => {
@@ -370,7 +370,7 @@ test('مختبر حفظ الكتلة: نقاطه تدخل مجموع الطال�
   assert.equal((await score('ms.wheel.0', 15)).status, 200);
   assert.equal((await score('ms.bonus.stadium', 20)).status, 200);
   r = await score('ms.wheel.0', 10);
-  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 35, rt: 0, ak: 0 }, 'لا يُحتسب مرتين');
+  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 35, rt: 0, ak: 0, iso: 0 }, 'لا يُحتسب مرتين');
   assert.equal(r.data.student.totalPoints, 35);
   r = await srv.call('GET', '/api/leaderboard');
   const entry = (r.data.leaderboard ?? r.data).find((e: { id: string }) => e.id === id);
@@ -394,7 +394,7 @@ test('مختبر النسب الثابتة: مهام rt تدخل المجموع 
   assert.equal((await score('rt.wheel.9', 15)).status, 200);
   assert.equal((await score('rt.bonus.match', 20)).status, 200);
   r = await score('rt.wheel.9', 10);
-  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 35, ak: 0 });
+  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 35, ak: 0, iso: 0 });
   assert.equal(r.data.student.totalPoints, 35);
   r = await srv.call('GET', '/api/leaderboard');
   const entry = r.data.leaderboard.find((e: { id: string }) => e.id === id);
@@ -422,7 +422,7 @@ test('محطة الكتلة الذرية: نقاطها تدخل المجموع،
   assert.equal((await score('ak.factory.p1', 20)).status, 200);
   assert.equal((await score('rt.wheel.0', 15)).status, 200);
   r = await score('ak.falcon.0', 5);
-  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 15, ak: 45 }, 'لا تُحتسب مرتين');
+  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 15, ak: 45, iso: 0 }, 'لا تُحتسب مرتين');
   assert.equal(r.data.student.totalPoints, 60);
 
   // إعادة لعبة: مفتاح خاطئ، لعبة غير مسموحة، ثم مسح لعبة الصقر فقط
@@ -431,11 +431,45 @@ test('محطة الكتلة الذرية: نقاطها تدخل المجموع،
   assert.equal((await reset('ak.')).status, 400, 'لا مسح شامل');
   r = await reset('ak.falcon.');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 15, ak: 35 });
+  assert.deepEqual(r.data.student.labPoints, { at: 0, ca: 0, su: 0, si: 0, ms: 0, rt: 15, ak: 35, iso: 0 });
   assert.equal(r.data.student.totalPoints, 50);
   // يمكن إعادة تسجيل نقاط اللعبة بعد مسحها
   assert.equal((await score('ak.falcon.0', 10)).status, 200);
   r = await srv.call('GET', '/api/leaderboard');
   const entry = r.data.leaderboard.find((e: { id: string }) => e.id === id);
   assert.equal(entry.labPoints.ak, 45);
+});
+
+test('مختبر النظائر: نقاطه تدخل المجموع ولوحة الشرف، وإعادة لعبة تمسح مهامها فقط', async () => {
+  const srv = await startServer({ TEACHER_CODE: CODE });
+  let r = await srv.call('POST', '/api/student/register', { fullName: 'ميار فادي ناصر', pin: '8642' });
+  const id = r.data.student.id as string;
+  const key = r.data.studentKey as string;
+  r = await srv.call('POST', '/api/teacher/login', { code: CODE });
+  const token = r.data.token as string;
+  await srv.call('POST', '/api/teacher/approve', { studentId: id }, token);
+
+  const score = (taskId: string, points: number) => srv.call('POST', '/api/student/score', { studentId: id, studentKey: key, taskId, points, epoch: 0 });
+  const reset = (prefix: string) => srv.call('POST', '/api/student/reset-game', { studentId: id, studentKey: key, prefix, epoch: 0 });
+
+  assert.equal((await score('iso.clock.11', 11)).status, 400, 'السؤال 10 كحد أقصى');
+  assert.equal((await score('iso.clock.12', 10)).status, 400, 'سؤال غير موجود');
+  assert.equal((await score('iso.balloon.0', 16)).status, 400);
+  assert.equal((await score('iso.match.done', 31)).status, 400);
+  assert.equal((await score('iso.clock.0', 10)).status, 200);
+  assert.equal((await score('iso.clock.3', 0)).status, 200);
+  assert.equal((await score('iso.box.1', 15)).status, 200);
+  assert.equal((await score('iso.match.done', 30)).status, 200);
+  r = await score('iso.clock.0', 5);
+  assert.equal(r.data.student.labPoints.iso, 55, 'لا تُحتسب مرتين');
+  assert.equal(r.data.student.totalPoints, 55);
+
+  assert.equal((await reset('iso.')).status, 400, 'لا مسح شامل');
+  r = await reset('iso.clock.');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.student.labPoints.iso, 45, 'ضلّت الصناديق والمباراة');
+  assert.equal((await score('iso.clock.0', 10)).status, 200);
+  r = await srv.call('GET', '/api/leaderboard');
+  const entry = r.data.leaderboard.find((e: { id: string }) => e.id === id);
+  assert.equal(entry.labPoints.iso, 55);
 });
