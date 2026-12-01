@@ -28,6 +28,7 @@ test('كل مسار صالح يتحول إلى hash ويعود كما هو', () 
     { view: 'isotopes', gate: null, lab: null, istage: 'hub' },
     { view: 'isotopes', gate: null, lab: null, istage: 'clock' },
     { view: 'isotopes', gate: null, lab: null, istage: 'match' },
+    { view: 'isotopes', gate: null, lab: null, istage: 'looks' },
   ];
   for (const r of routes) {
     const { route, valid } = parseHash(formatHash(r));

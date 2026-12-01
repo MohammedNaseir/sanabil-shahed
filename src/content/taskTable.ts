@@ -238,4 +238,5 @@ export const TASK_TABLE: Readonly<Record<string, number>> = Object.freeze({
   "iso.balloon.4": 15,
   "iso.balloon.5": 15,
   "iso.match.done": 30,
+  "iso.looks.done": 20,
 });

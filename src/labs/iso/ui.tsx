@@ -21,8 +21,10 @@ export const GameShell: React.FC<{
   onHub: () => void;
   onGo: (g: GameId) => void;
   onReset: () => void;
+  /** بلا أصوات: يُخفى زر الصوت (لعبة الإطلالة). */
+  silent?: boolean;
   children: React.ReactNode;
-}> = ({ meta, points, done, onHub, onGo, onReset, children }) => {
+}> = ({ meta, points, done, onHub, onGo, onReset, silent, children }) => {
   const [menu, setMenu] = useState(false);
   const [ask, setAsk] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -62,7 +64,7 @@ export const GameShell: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <SoundToggle />
+          {!silent && <SoundToggle />}
           <span className="gold-pill rounded-2xl h-10 px-4 inline-flex items-center gap-2 text-sm text-white" aria-live="polite">
             <span className="text-amber-300 font-display text-lg leading-none">{points}</span> نقطة
           </span>

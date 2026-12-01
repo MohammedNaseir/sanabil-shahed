@@ -473,3 +473,21 @@ test('مختبر النظائر: نقاطه تدخل المجموع ولوحة �
   const entry = r.data.leaderboard.find((e: { id: string }) => e.id === id);
   assert.equal(entry.labPoints.iso, 55);
 });
+
+test('خبيرة المختبر: مهمة الإنجاز تدخل مجموع النظائر، وإعادة اللعبة تمسحها وحدها', async () => {
+  const srv = await startServer({ TEACHER_CODE: CODE });
+  let r = await srv.call('POST', '/api/student/register', { fullName: 'لجين عماد ربيع', pin: '1928' });
+  const id = r.data.student.id as string;
+  const key = r.data.studentKey as string;
+  r = await srv.call('POST', '/api/teacher/login', { code: CODE });
+  const token = r.data.token as string;
+  await srv.call('POST', '/api/teacher/approve', { studentId: id }, token);
+  const score = (taskId: string, points: number) => srv.call('POST', '/api/student/score', { studentId: id, studentKey: key, taskId, points, epoch: 0 });
+  assert.equal((await score('iso.looks.done', 21)).status, 400);
+  assert.equal((await score('iso.looks.0', 1)).status, 400, 'لا مهام فردية للأسئلة');
+  assert.equal((await score('iso.looks.done', 20)).status, 200);
+  assert.equal((await score('iso.box.0', 15)).status, 200);
+  r = await srv.call('POST', '/api/student/reset-game', { studentId: id, studentKey: key, prefix: 'iso.looks.', epoch: 0 });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.student.labPoints.iso, 15, 'ضلّت نقاط الصناديق');
+});

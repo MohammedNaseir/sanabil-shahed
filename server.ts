@@ -564,7 +564,7 @@ app.post('/api/student/score', (req: Request, res: Response): void => {
 });
 
 /** يمسح نقاط لعبة واحدة من «محطة الكتلة الذرية» (إعادة اللعبة من البداية) دون المساس ببقية المختبرات. */
-const RESETTABLE_PREFIXES = ['ak.falcon.', 'ak.box.', 'ak.order.', 'ak.factory.', 'ak.volley.', 'iso.clock.', 'iso.box.', 'iso.balloon.', 'iso.match.'];
+const RESETTABLE_PREFIXES = ['ak.falcon.', 'ak.box.', 'ak.order.', 'ak.factory.', 'ak.volley.', 'iso.clock.', 'iso.box.', 'iso.balloon.', 'iso.match.', 'iso.looks.'];
 
 app.post('/api/student/reset-game', (req: Request, res: Response): void => {
   const { studentId, studentKey, prefix, epoch } = req.body || {};

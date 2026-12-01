@@ -30,8 +30,8 @@ test('مختبرات العناصر: «عجلة الصقور» أولاً ثم �
   ]);
   const counts = ELEMENT_LABS.map(L => L.stations.map(s => stationTasks(L.id, s).length));
   assert.deepEqual(counts, [[5, 2, 2, 1, 3, 2, 7, 6], [5, 3, 2, 1, 3, 2, 6, 6], [5, 2, 2, 1, 3, 2, 6, 6]]);
-  assert.deepEqual(LAB_MAX, { at: 70, ca: 43, su: 43, si: 42, ms: 385, rt: 370, ak: 240, iso: 300 });
-  assert.equal(Object.keys(TASK_POINTS).length, 235);
+  assert.deepEqual(LAB_MAX, { at: 70, ca: 43, su: 43, si: 42, ms: 385, rt: 370, ak: 240, iso: 320 });
+  assert.equal(Object.keys(TASK_POINTS).length, 236);
 });
 
 test('جدول المهام الخفيف (taskTable.ts) يطابق المحتوى', () => {

@@ -12,6 +12,7 @@ import { Balloons } from './Balloons';
 import { Boxes } from './Boxes';
 import { Clock } from './Clock';
 import { Football } from './Football';
+import { Looks } from './Looks';
 import { GOLD, GoldBtn, QuietBtn, SoundToggle } from './ui';
 import { sounds } from '../../utils/audio';
 
@@ -45,6 +46,15 @@ const Art: React.FC<{ id: GameId }> = ({ id }) => (
         <circle cx="30" cy="76" r="8" fill="#e9c49c" /><path d="M24 70 Q30 62 36 70" fill="#2a1a10" />
       </g>
     )}
+    {id === 'looks' && (
+      <g>
+        <rect x="0" y="0" width="120" height="90" rx="10" fill="#13265a" />
+        <path d="M60 12 C40 12 34 30 36 44 C34 60 28 70 30 80 L90 80 C92 70 86 60 84 44 C86 30 80 12 60 12 Z" fill="#f4f7ff" stroke="#c3cfee" strokeWidth="2" />
+        <ellipse cx="60" cy="36" rx="12" ry="15" fill="#f1d3b3" />
+        <rect x="47" y="32" width="26" height="11" rx="5" fill="#cfe6ff" fillOpacity="0.6" stroke="#ddb455" strokeWidth="2.2" />
+        <path d="M36 58 L30 86 H90 L84 58 Z" fill="#ffffff" stroke="#c3cfee" strokeWidth="1.5" opacity="0.9" />
+      </g>
+    )}
     {id === 'match' && (
       <g>
         <rect x="8" y="20" width="104" height="58" rx="8" fill="#2f7a3c" stroke="#f7fbff" strokeWidth="2.5" />
@@ -76,6 +86,7 @@ export const IsoLab: React.FC<{
         {stage === 'box' && <Boxes {...common} />}
         {stage === 'balloon' && <Balloons {...common} />}
         {stage === 'match' && <Football {...common} />}
+        {stage === 'looks' && <Looks {...common} />}
       </React.Fragment>
     );
   }
@@ -93,7 +104,7 @@ export const IsoLab: React.FC<{
         <p className="mt-3 text-[16px] sm:text-xl text-amber-200">«{HUB_SUB}»</p>
         <div className="mt-4 flex items-center justify-center gap-3">
           <SoundToggle />
-          <span className="gold-pill rounded-2xl h-10 px-4 inline-flex items-center gap-2 text-sm text-white">أنجزتَ <b className="text-amber-300 font-display text-lg">{sum.doneN}</b> من 4 · <b className="text-amber-300 font-display text-lg">{sum.points}</b> نقطة</span>
+          <span className="gold-pill rounded-2xl h-10 px-4 inline-flex items-center gap-2 text-sm text-white">أنجزتَ <b className="text-amber-300 font-display text-lg">{sum.doneN}</b> من 5 · <b className="text-amber-300 font-display text-lg">{sum.points}</b> نقطة</span>
         </div>
       </header>
 
@@ -101,7 +112,7 @@ export const IsoLab: React.FC<{
         {GAMES.map((g, i) => {
           const r = data.results[g.id];
           return (
-            <article key={g.id} className="section-card rounded-[26px] p-5 flex flex-col relative">
+            <article key={g.id} className={`section-card rounded-[26px] p-5 flex flex-col relative ${i === GAMES.length - 1 && GAMES.length % 2 === 1 ? 'sm:col-span-2 sm:w-[calc(50%-0.625rem)] sm:justify-self-center' : ''}`}>
               <span className="absolute top-4 left-4 w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-display grid place-items-center text-sm">{i + 1}</span>
               <div className="flex items-center gap-4">
                 <div className="w-24 h-20 shrink-0 rounded-2xl bg-slate-950/50 border hairline p-1.5"><Art id={g.id} /></div>
@@ -113,7 +124,7 @@ export const IsoLab: React.FC<{
               <p className="mt-3 text-[15px] leading-loose text-slate-200">{g.line}</p>
               <div className="mt-auto pt-4 flex items-center justify-between gap-3">
                 <span className={`text-[13px] ${r ? 'text-amber-300' : 'text-slate-300'}`}>
-                  {r ? <><Check className="inline w-4 h-4 -mt-0.5" aria-hidden="true" /> {g.id === 'match' ? 'أُنجزت' : `${r.pts} نقطة`}</> : 'لم تُلعب بعد'}
+                  {r ? <><Check className="inline w-4 h-4 -mt-0.5" aria-hidden="true" /> {g.id === 'match' || g.id === 'looks' ? 'أُنجزت' : `${r.pts} نقطة`}</> : 'لم تُلعب بعد'}
                 </span>
                 <GoldBtn onClick={() => { sounds.click(); go(g.id); }} className="h-11 px-5 text-sm">{r ? 'العب مجددًا' : 'ادخل اللعبة'}</GoldBtn>
               </div>

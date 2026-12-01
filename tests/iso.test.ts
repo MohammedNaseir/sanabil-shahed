@@ -4,6 +4,7 @@ import {
   BALLOON_QUESTIONS, BOX_QUESTIONS, CLOCK_ELEMENTS, CLOCK_QUESTIONS, MATCH_QUESTIONS, MATCH_ROUNDS, TIEBREAK_QUESTIONS,
   angleOfPosition, positionFromAngle,
 } from '../src/labs/iso/data';
+import { BASE_LOOK, CATALOG, LOOKS_QUESTIONS, LOOKS_SECONDS, STAGES } from '../src/labs/iso/looksData';
 import { PITCH, POSTS, isInsideGoal, pickOutcome, planShot, project } from '../src/labs/iso/pitch';
 
 test('ساعة الكيمياء: 12 عنصرًا من H إلى Mg بالتسلسل الصحيح، والسؤال n يرتبط بالموقع n', () => {
@@ -72,4 +73,46 @@ test('الإسقاط المنظوري: الخط القريب أعرض وأسفل
   const l = project(0, 34), r = project(105, 34);
   assert.ok(r.x > l.x);
   assert.ok(project(10, 34, 2).y < project(10, 34, 0).y);
+});
+
+test('خبيرة المختبر: ستة أسئلة بمفتاحها المعتمد، وكل طالبة ثلاثة بالتناوب', () => {
+  assert.equal(LOOKS_QUESTIONS.length, 6);
+  assert.deepEqual(LOOKS_QUESTIONS.map(q => q.a), [2, 1, 2, 2, 2, 2]);
+  assert.equal(LOOKS_SECONDS, 15);
+  const owner = LOOKS_QUESTIONS.map((_, i) => i % 2);
+  assert.deepEqual(owner, [0, 1, 0, 1, 0, 1]);
+  assert.equal(owner.filter(x => x === 0).length, 3);
+  assert.equal(STAGES.length, 3);
+  // السؤال السادس: الرموز النووية بيانات منظّمة (أعلى/أسفل) والصحيح هو نظيران لعنصر واحد
+  const q6 = LOOKS_QUESTIONS[5];
+  const isotopePairs = q6.o.map(o => ('pair' in o ? o.pair : null)).map(p => !!p && p[0].sym === p[1].sym && p[0].Z === p[1].Z && p[0].A !== p[1].A);
+  assert.deepEqual(isotopePairs, [false, false, true, false]);
+  assert.ok(q6.o.every(o => 'pair' in o), 'خيارات السؤال السادس كلها أزواج رموز نووية');
+});
+
+test('خبيرة المختبر: كل الخيارات تصميمات مرئية بلا أخضر، والإطلالة الأساسية ضمن الكتالوج', () => {
+  const hue = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d < 0.08) return -1; // رمادي/أبيض
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return ((h * 60) + 360) % 360;
+  };
+  let colors = 0;
+  for (const cat of Object.values(CATALOG)) {
+    assert.ok(cat.opts.length >= 4, cat.label);
+    for (const opt of cat.opts) for (const v of Object.values(opt)) {
+      if (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) {
+        colors++;
+        const h = hue(v);
+        assert.ok(h === -1 || h < 75 || h > 165, `لون أخضر ${v} في ${cat.label}/${opt.n}`);
+      }
+    }
+  }
+  assert.ok(colors > 40);
+  for (const [k, v] of Object.entries(BASE_LOOK)) {
+    const cat = CATALOG[k as keyof typeof CATALOG];
+    assert.ok(v === -1 ? cat.optional : v < cat.opts.length, k);
+  }
 });

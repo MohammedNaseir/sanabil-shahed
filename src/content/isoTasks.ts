@@ -8,6 +8,7 @@ export const ISO_GAME_TASKS = {
   box: { ids: ['0', '1', '2', '3'], max: 15 },
   balloon: { ids: ['0', '1', '2', '3', '4', '5'], max: 15 },
   match: { ids: ['done'], max: 30 },
+  looks: { ids: ['done'], max: 20 },
 } as const;
 
 export type IsoGameKey = keyof typeof ISO_GAME_TASKS;

@@ -24,7 +24,7 @@
  *   #/atomic/hub        شاشة الألعاب الخمس
  *   #/atomic/falcon|box|order|factory|volley|finale
  *   #/isotopes          مختبر النظائر ومطياف الكتلة (الشاشة الرئيسية)
- *   #/isotopes/clock|box|balloon|match   إحدى الألعاب الأربع
+ *   #/isotopes/clock|box|balloon|match|looks   إحدى الألعاب الخمس
  */
 
 export const ELEMENT_IDS = ['ca', 'su', 'si'] as const;
@@ -40,7 +40,7 @@ export type RatioStage = typeof RATIO_STAGES[number];
 export const ATOMIC_STAGES = ['welcome', 'hub', 'falcon', 'box', 'order', 'factory', 'volley', 'finale'] as const;
 export type AtomicStage = typeof ATOMIC_STAGES[number];
 
-export const ISO_STAGES = ['hub', 'clock', 'box', 'balloon', 'match'] as const;
+export const ISO_STAGES = ['hub', 'clock', 'box', 'balloon', 'match', 'looks'] as const;
 export type IsoStage = typeof ISO_STAGES[number];
 
 export type ViewName = 'reception' | 'lab_selection' | 'questions' | 'review' | 'atom_hub' | 'atom_gate' | 'elements_hub' | 'element_lab' | 'finale' | 'mass' | 'ratio' | 'atomic' | 'isotopes';
