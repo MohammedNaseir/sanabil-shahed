@@ -3,6 +3,7 @@
  * 15 ثانية للسؤال، بلا أي مؤثرات صوتية. الإجابة الصحيحة تمنح نقطة وتفتح لصاحبتها مرحلة التنسيق المرتبطة برقم سؤالها
  * (الأولى: الإطلالة الأساسية، الثانية: اللمسات الشخصية، الثالثة: خبيرة المختبر). الخاطئة أو انتهاء الوقت: لا نقطة ولا مرحلة.
  * الفوز بعدد الإجابات الصحيحة فقط؛ الملابس لا تؤثر في النتيجة. التعادل: «تعادل الصقورات!».
+ * LooksGame هو محرك اللعبة (يستخدمه أيضًا مختبر المول بأسئلته)، و Looks غلافه في مختبر النظائر.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Lock } from 'lucide-react';
@@ -19,9 +20,6 @@ import { sounds } from '../../utils/audio';
 const META = GAMES[4];
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
 const TEAM = ['#ddb455', '#6f9bf5'] as const;
-const WIN_MS = LOOKS_SECONDS * 1000;
-
-
 type Phase = 'setup' | 'ready' | 'ask' | 'feedback' | 'dress' | 'final';
 type Unl = [boolean, boolean, boolean];
 
@@ -44,8 +42,8 @@ const QuestionText: React.FC<{ q: string }> = ({ q }) => {
   return <>{q.slice(0, i)}<b className="text-amber-300">{q.slice(i, i + Q6_BOLD.length)}</b>{q.slice(i + Q6_BOLD.length)}</>;
 };
 
-const Ring: React.FC<{ remain: number }> = ({ remain }) => {
-  const frac = Math.max(0, Math.min(1, remain / WIN_MS));
+const Ring: React.FC<{ remain: number; total: number }> = ({ remain, total }) => {
+  const frac = Math.max(0, Math.min(1, remain / total));
   const low = remain <= 5000;
   const R = 40;
   const C = 2 * Math.PI * R;
@@ -76,23 +74,56 @@ const Swatch: React.FC<{ cat: CatKey; i: number; look: Look; unlocked: Unl; girl
   );
 };
 
-export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId) => void; onReset: () => void }> = ({ api, onHub, onGo, onReset }) => {
-  const saved = api.data.looks;
-  const done = Boolean(api.data.results.looks && saved);
+export interface LooksQView { q: React.ReactNode; options: React.ReactNode[]; a: number; answer?: React.ReactNode }
+type Answers = [(boolean | null)[], (boolean | null)[]];
+/** لقطة التقدّم لمن يريد استكمال اللعبة بعد مغادرتها. */
+export interface LooksSnap {
+  phase: Phase; names: [string, string]; qi: number; answers: Answers; looks: [Look, Look]; unl: [Unl, Unl];
+  confirmed: [boolean[], boolean[]]; chosen: number | null; last: { ok: boolean; timeout: boolean } | null;
+}
 
-  const [phase, setPhase] = useState<Phase>(done ? 'final' : 'setup');
-  const [names, setNames] = useState<[string, string]>(saved ? saved.names : ['الصقورة الأولى', 'الصقورة الثانية']);
-  const [qi, setQi] = useState(0);
-  const [answers, setAnswers] = useState<[(boolean | null)[], (boolean | null)[]]>([[null, null, null], [null, null, null]]);
-  const [looks, setLooks] = useState<[Look, Look]>(saved ? saved.looks : [{ ...BASE_LOOK }, { ...BASE_LOOK }]);
-  const [unl, setUnl] = useState<[Unl, Unl]>(saved ? saved.unlocked : [[true, false, false], [true, false, false]]);
-  const [confirmed, setConfirmed] = useState<[boolean[], boolean[]]>([[false, false, false], [false, false, false]]);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [last, setLast] = useState<{ ok: boolean; timeout: boolean } | null>(null);
+export const LooksGame: React.FC<{
+  questions: LooksQView[];
+  seconds: number;
+  tieText: string;
+  how: string;
+  /** تظهر «الجولة n من 3» (سؤالان في كل جولة). */
+  rounds?: boolean;
+  saved: LooksSave | null;
+  done: boolean;
+  snapshot?: LooksSnap | null;
+  onSnapshot?: (s: LooksSnap) => void;
+  onFinish: (save: LooksSave) => void;
+  /** أزرار شاشة النتيجة. */
+  finalActions: React.ReactNode;
+  shell: (children: React.ReactNode) => React.ReactElement;
+}> = ({ questions, seconds, tieText, how, rounds, saved, done, snapshot, onSnapshot, onFinish, finalActions, shell }) => {
+  const WIN_MS = seconds * 1000;
+  const [snap] = useState(() => snapshot ?? null);
+
+  // المغادرة أثناء سؤال مفتوح تعيده إلى شاشة «اعرضي السؤال»
+  const [phase, setPhase] = useState<Phase>(snap ? (snap.phase === 'ask' ? 'ready' : snap.phase) : done ? 'final' : 'setup');
+  const [names, setNames] = useState<[string, string]>(snap ? snap.names : saved ? saved.names : ['الصقورة الأولى', 'الصقورة الثانية']);
+  const [qi, setQi] = useState(snap?.qi ?? 0);
+  const [answers, setAnswers] = useState<Answers>(snap?.answers ?? [[null, null, null], [null, null, null]]);
+  const [looks, setLooks] = useState<[Look, Look]>(snap ? snap.looks : saved ? saved.looks : [{ ...BASE_LOOK }, { ...BASE_LOOK }]);
+  const [unl, setUnl] = useState<[Unl, Unl]>(snap ? snap.unl : saved ? saved.unlocked : [[true, false, false], [true, false, false]]);
+  const [confirmed, setConfirmed] = useState<[boolean[], boolean[]]>(snap?.confirmed ?? [[false, false, false], [false, false, false]]);
+  const [chosen, setChosen] = useState<number | null>(snap?.chosen ?? null);
+  const [last, setLast] = useState<{ ok: boolean; timeout: boolean } | null>(snap?.last ?? null);
   const [remain, setRemain] = useState(WIN_MS);
   const [catIdx, setCatIdx] = useState(0);
   const endAt = useRef(0);
   const resolved = useRef(true);
+
+  const snapRef = useRef(onSnapshot);
+  snapRef.current = onSnapshot;
+  const touched = useRef(false);
+  useEffect(() => {
+    // لا نحفظ شاشة البداية قبل أي تغيير (حتى لا تُنشأ لقطة بمجرد الدخول)
+    if (!touched.current) { touched.current = true; return; }
+    snapRef.current?.({ phase, names, qi, answers, looks, unl, confirmed, chosen, last });
+  }, [phase, names, qi, answers, looks, unl, confirmed, chosen, last]);
 
   // لا مؤثرات صوتية في هذه اللعبة: نكتم الصوت أثناءها فقط (دون تغيير تفضيل الطالبة المحفوظ) ونستعيده عند الخروج
   useEffect(() => {
@@ -104,7 +135,7 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
   const nm = (g: 0 | 1) => names[g].trim() || (g === 0 ? 'الصقورة الأولى' : 'الصقورة الثانية');
   const girl = (qi % 2) as 0 | 1;
   const slot = Math.floor(qi / 2) as 0 | 1 | 2; // رقم سؤالها (0..2) = رقم مرحلتها
-  const q = LOOKS_QUESTIONS[qi];
+  const q = questions[qi];
   const correct: [number, number] = [answers[0].filter(a => a === true).length, answers[1].filter(a => a === true).length];
   const validNames = names[0].trim() !== '' && names[1].trim() !== '' && names[0].trim() !== names[1].trim();
   const view = (g: 0 | 1): Unl => [true, unl[g][1], unl[g][2]];
@@ -153,14 +184,13 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
     const c: [number, number] = correct;
     const finalUnl: [Unl, Unl] = unl;
     const save: LooksSave = { names: [nm(0), nm(1)], correct: c, looks, unlocked: finalUnl };
-    api.commit('looks', { done: 20 });
-    api.saveLooks(save);
+    onFinish(save);
     setPhase('final');
     if (c[0] !== c[1]) goldBurst(90);
   };
 
   const next = () => {
-    if (qi < LOOKS_QUESTIONS.length - 1) { setQi(qi + 1); setPhase('ready'); } else finish();
+    if (qi < questions.length - 1) { setQi(qi + 1); setPhase('ready'); } else finish();
   };
 
   const afterFeedback = () => {
@@ -201,8 +231,8 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
     </div>
   );
 
-  return (
-    <GameShell meta={META} points={saved ? api.data.results.looks?.pts ?? 0 : 0} done={api.data.results} onHub={onHub} onGo={onGo} onReset={onReset} silent>
+  return shell(
+    <>
       {phase === 'setup' && (
         <div className="max-w-4xl mx-auto animate-in">
           <div className="grid grid-cols-2 gap-3 sm:gap-6">
@@ -210,7 +240,7 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
           </div>
           <div className="section-card rounded-3xl p-5 sm:p-7 mt-4">
             <h2 className="font-display text-2xl text-white">كيف تلعبان؟</h2>
-            <p className="mt-1 text-[15px] leading-loose text-slate-200">{META.how}</p>
+            <p className="mt-1 text-[15px] leading-loose text-slate-200">{how}</p>
             <div className="mt-4 grid sm:grid-cols-2 gap-4">
               {([0, 1] as const).map(g => (
                 <label key={g} className="block text-sm text-slate-200">
@@ -229,7 +259,7 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
 
       {phase !== 'setup' && phase !== 'final' && (
         <div className="max-w-5xl mx-auto">
-          <p className="mb-2 text-center text-sm text-slate-200" aria-live="polite">السؤال <b className="text-amber-300 font-display text-lg">{qi + 1}</b> من 6 · الدور على <b style={{ color: TEAM[girl] }}>{nm(girl)}</b> (سؤالها {slot + 1} من 3)</p>
+          <p className="mb-2 text-center text-sm text-slate-200" aria-live="polite">{rounds && <>الجولة <b className="text-amber-300 font-display text-lg">{Math.floor(qi / 2) + 1}</b> من 3 · </>}السؤال <b className="text-amber-300 font-display text-lg">{qi + 1}</b> من 6 · الدور على <b style={{ color: TEAM[girl] }}>{nm(girl)}</b> (سؤالها {slot + 1} من 3)</p>
           <div className="mb-3 h-2 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={6} aria-valuenow={qi + (phase === 'feedback' || phase === 'dress' ? 1 : 0)}>
             <div className="h-full bg-gradient-to-l from-amber-300 to-amber-500 transition-all duration-500" style={{ width: `${((qi + (phase === 'feedback' || phase === 'dress' ? 1 : 0)) / 6) * 100}%` }} />
           </div>
@@ -242,19 +272,19 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
                   <div className="section-card rounded-3xl p-6 text-center animate-in">
                     <p className="text-sm text-amber-300">السؤال {qi + 1} من 6</p>
                     <p className="mt-1 font-display text-3xl" style={{ color: TEAM[girl] }}>دور {nm(girl)}</p>
-                    <p className="mt-1 text-slate-200">أمامك {LOOKS_SECONDS} ثانية للإجابة. هل أنتِ جاهزة؟</p>
+                    <p className="mt-1 text-slate-200">أمامك {seconds} ثانية للإجابة. هل أنتِ جاهزة؟</p>
                     <GoldBtn className="mt-4" onClick={show}>اعرضي السؤال</GoldBtn>
                   </div>
                 )}
                 {(phase === 'ask' || phase === 'feedback') && (
                   <div className={`section-card rounded-3xl p-5 sm:p-6 animate-in ${phase === 'ask' && remain <= 5000 ? 'ring-2 ring-rose-400/80' : ''}`} key={qi}>
                     <div className="flex items-start gap-4">
-                      <h3 className="flex-1 min-w-0 text-xl sm:text-2xl leading-[2.1] text-white"><QuestionText q={q.q} /></h3>
-                      {phase === 'ask' && <Ring remain={remain} />}
+                      <h3 className="flex-1 min-w-0 text-xl sm:text-2xl leading-[2.1] text-white">{q.q}</h3>
+                      {phase === 'ask' && <Ring remain={remain} total={WIN_MS} />}
                     </div>
                     {phase === 'ask' && remain <= 5000 && <p className="mt-1 text-rose-300 font-bold animate-pulse" role="alert">اقترب الوقت!</p>}
                     <div className="mt-4 grid gap-2.5" role="group" aria-label="الخيارات">
-                      {q.o.map((opt, i) => {
+                      {q.options.map((opt, i) => {
                         const st = phase === 'ask' ? 'idle' : i === q.a ? 'right' : i === chosen ? 'wrong' : 'dim';
                         const cls = st === 'idle' ? 'border-white/15 bg-slate-900/60 hover:border-amber-400/70 hover:bg-amber-400/10'
                           : st === 'right' ? 'border-amber-400 bg-amber-400/20 text-amber-100' : st === 'wrong' ? 'border-rose-400/70 bg-rose-500/15 text-rose-200' : 'border-white/10 bg-slate-900/40 opacity-60';
@@ -262,7 +292,7 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
                           <button key={i} type="button" disabled={phase !== 'ask'} onClick={() => resolve(i)}
                             className={`w-full flex items-center gap-3 text-right rounded-2xl border px-4 py-3 text-[16px] sm:text-lg leading-relaxed text-white transition-colors disabled:cursor-default ${cls}`}>
                             <span className="shrink-0 w-8 h-8 rounded-full border border-current/40 grid place-items-center font-display text-sm text-amber-300">{LETTERS[i]}</span>
-                            <span className="min-w-0 flex-1"><OptionView opt={opt} /></span>
+                            <span className="min-w-0 flex-1">{opt}</span>
                           </button>
                         );
                       })}
@@ -271,8 +301,9 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
                       <>
                         <Banner tone={last.ok ? 'ok' : 'no'} title={last.timeout ? LOOKS_PHRASES.timeout : last.ok ? LOOKS_PHRASES.ok : LOOKS_PHRASES.no} className="mt-4">
                           {last.ok ? <p>+1 نقطة لـ <b>{nm(girl)}</b>، وفُتحت لها مرحلة «{stage.title}».</p> : <p>لا نقطة ولا مرحلة جديدة لهذا السؤال.</p>}
+                          {q.answer}
                         </Banner>
-                        <GoldBtn className="mt-3" onClick={afterFeedback}>{last.ok ? 'نسّقي إطلالتك' : qi < 5 ? 'السؤال التالي' : 'عرض النتيجة النهائية'}</GoldBtn>
+                        <GoldBtn className="mt-3" onClick={afterFeedback}>{last.ok ? 'نسّقي إطلالتك' : qi < questions.length - 1 ? 'السؤال التالي' : 'عرض النتيجة النهائية'}</GoldBtn>
                       </>
                     )}
                   </div>
@@ -345,19 +376,38 @@ export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId)
               </div>
               <div className="mt-4 text-center" role="status">
                 {fWinner === null
-                  ? <p className="font-display text-3xl sm:text-4xl text-amber-300">تعادل الصقورات!</p>
+                  ? <p className="font-display text-3xl sm:text-4xl text-amber-300">{tieText}</p>
                   : <p className="font-display text-3xl sm:text-4xl" style={{ color: TEAM[fWinner] }}>🏆 الفائزة: {fNames[fWinner]}</p>}
                 <p className="mt-1 text-[13px] text-slate-300">الفوز يُحسب بعدد الإجابات العلمية الصحيحة فقط، وليس بجمال الملابس.</p>
               </div>
-              <div className="mt-4 flex flex-wrap justify-center gap-3">
-                <GoldBtn onClick={onHub}>القائمة الرئيسية للمختبر</GoldBtn>
-                <QuietBtn onClick={() => onGo('clock')}>لعبة أخرى</QuietBtn>
-                <QuietBtn onClick={onReset}>إعادة اللعب</QuietBtn>
-              </div>
+              <div className="mt-4 flex flex-wrap justify-center gap-3">{finalActions}</div>
             </div>
           </section>
         </div>
       )}
-    </GameShell>
+    </>,
+  );
+};
+
+export const Looks: React.FC<{ api: IsoApi; onHub: () => void; onGo: (g: GameId) => void; onReset: () => void }> = ({ api, onHub, onGo, onReset }) => {
+  const saved = api.data.looks;
+  return (
+    <LooksGame
+      questions={LOOKS_QUESTIONS.map(q => ({ q: <QuestionText q={q.q} />, options: q.o.map((opt, i) => <OptionView key={i} opt={opt} />), a: q.a }))}
+      seconds={LOOKS_SECONDS}
+      tieText="تعادل الصقورات!"
+      how={META.how}
+      saved={saved}
+      done={Boolean(api.data.results.looks && saved)}
+      onFinish={save => { api.commit('looks', { done: 20 }); api.saveLooks(save); }}
+      finalActions={<>
+        <GoldBtn onClick={onHub}>القائمة الرئيسية للمختبر</GoldBtn>
+        <QuietBtn onClick={() => onGo('clock')}>لعبة أخرى</QuietBtn>
+        <QuietBtn onClick={onReset}>إعادة اللعب</QuietBtn>
+      </>}
+      shell={children => (
+        <GameShell meta={META} points={saved ? api.data.results.looks?.pts ?? 0 : 0} done={api.data.results} onHub={onHub} onGo={onGo} onReset={onReset} silent>{children}</GameShell>
+      )}
+    />
   );
 };

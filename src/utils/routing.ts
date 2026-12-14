@@ -25,6 +25,8 @@
  *   #/atomic/falcon|box|order|factory|volley|finale
  *   #/isotopes          مختبر النظائر ومطياف الكتلة (الشاشة الرئيسية)
  *   #/isotopes/clock|box|balloon|match|looks   إحدى الألعاب الخمس
+ *   #/mole              مختبر المول والكتلة المولية (الشاشة الرئيسية)
+ *   #/mole/wheel|box|balloon|match|looks|rope   إحدى الألعاب الست
  */
 
 export const ELEMENT_IDS = ['ca', 'su', 'si'] as const;
@@ -43,7 +45,10 @@ export type AtomicStage = typeof ATOMIC_STAGES[number];
 export const ISO_STAGES = ['hub', 'clock', 'box', 'balloon', 'match', 'looks'] as const;
 export type IsoStage = typeof ISO_STAGES[number];
 
-export type ViewName = 'reception' | 'lab_selection' | 'questions' | 'review' | 'atom_hub' | 'atom_gate' | 'elements_hub' | 'element_lab' | 'finale' | 'mass' | 'ratio' | 'atomic' | 'isotopes';
+export const MOLE_STAGES = ['hub', 'wheel', 'box', 'balloon', 'match', 'looks', 'rope'] as const;
+export type MoleStage = typeof MOLE_STAGES[number];
+
+export type ViewName = 'reception' | 'lab_selection' | 'questions' | 'review' | 'atom_hub' | 'atom_gate' | 'elements_hub' | 'element_lab' | 'finale' | 'mass' | 'ratio' | 'atomic' | 'isotopes' | 'mole';
 
 export interface Route {
   view: ViewName;
@@ -58,6 +63,8 @@ export interface Route {
   astage?: AtomicStage;
   /** لعبة مختبر النظائر (تظهر في مسار isotopes فقط). */
   istage?: IsoStage;
+  /** لعبة مختبر المول (تظهر في مسار mole فقط). */
+  mstage?: MoleStage;
 }
 
 export const HOME_ROUTE: Route = { view: 'reception', gate: null, lab: null };
@@ -85,6 +92,12 @@ export function parseHash(hash: string): { route: Route; valid: boolean } {
       if (!second) return ok(iso('hub'));
       if ((ISO_STAGES as readonly string[]).includes(second) && second !== 'hub') return ok(iso(second as IsoStage));
       return bad(iso('hub'));
+    }
+    case 'mole': {
+      const mole = (mstage: MoleStage): Route => ({ view: 'mole', gate: null, lab: null, mstage });
+      if (!second) return ok(mole('hub'));
+      if ((MOLE_STAGES as readonly string[]).includes(second) && second !== 'hub') return ok(mole(second as MoleStage));
+      return bad(mole('hub'));
     }
     case 'atomic': {
       const atomic = (astage: AtomicStage): Route => ({ view: 'atomic', gate: null, lab: null, astage });
@@ -131,6 +144,7 @@ export function formatHash(route: Route): string {
     case 'elements_hub': return '#/elements';
     case 'element_lab': return route.lab ? `#/elements/${route.lab}` : '#/elements';
     case 'isotopes': return !route.istage || route.istage === 'hub' ? '#/isotopes' : `#/isotopes/${route.istage}`;
+    case 'mole': return !route.mstage || route.mstage === 'hub' ? '#/mole' : `#/mole/${route.mstage}`;
     case 'atomic': return !route.astage || route.astage === 'welcome' ? '#/atomic' : `#/atomic/${route.astage}`;
     case 'ratio': return !route.rstage || route.rstage === 'welcome' ? '#/ratio' : `#/ratio/${route.rstage}`;
     case 'mass': return !route.stage || route.stage === 'intro' ? '#/mass' : `#/mass/${route.stage}`;
@@ -138,5 +152,5 @@ export function formatHash(route: Route): string {
 }
 
 export function sameRoute(a: Route, b: Route) {
-  return a.view === b.view && a.gate === b.gate && a.lab === b.lab && a.stage === b.stage && a.rstage === b.rstage && a.astage === b.astage && a.istage === b.istage;
+  return a.view === b.view && a.gate === b.gate && a.lab === b.lab && a.stage === b.stage && a.rstage === b.rstage && a.astage === b.astage && a.istage === b.istage && a.mstage === b.mstage;
 }

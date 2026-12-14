@@ -15,6 +15,7 @@ import { StudentRegisterModal } from './components/StudentRegisterModal';
 import { AtelierBackdrop } from './components/home/AtelierBackdrop';
 import { ReceptionScreen } from './components/home/ReceptionScreen';
 import { SectionsScreen, QuestionsSection, ReviewSection, IsotopeArt } from './components/home/Sections';
+import { GameArt } from './labs/mole/art';
 import { ChemBackdrop } from './components/home/ChemBackdrop';
 import { LazyBoundary, LoadingPanel } from './components/LazyBoundary';
 import { NoticeToast, type Notice } from './components/NoticeToast';
@@ -22,7 +23,7 @@ import { NoticeToast, type Notice } from './components/NoticeToast';
 import { Student, LabSession } from './types';
 import { sounds } from './utils/audio';
 import confetti from './utils/confetti';
-import { type Route, type ElementId, type MassStage, type RatioStage, type AtomicStage, type IsoStage, HOME_ROUTE, formatHash, parseHash, sameRoute } from './utils/routing';
+import { type Route, type ElementId, type MassStage, type RatioStage, type AtomicStage, type IsoStage, type MoleStage, HOME_ROUTE, formatHash, parseHash, sameRoute } from './utils/routing';
 import { usePolling } from './utils/usePolling';
 import {
   GUEST_SCOPE, type Progress, type NotebookPage, applyServerStudent, emptyProgress, loadProgress, loadStudent, loadStudentKey,
@@ -38,6 +39,7 @@ const AtomGatePage = lazy(() => import('./labs/AtomGate').then(m => ({ default: 
 const ElementsHub = lazy(() => import('./labs/Elements').then(m => ({ default: m.ElementsHub })));
 const ElementLabPage = lazy(() => import('./labs/Elements').then(m => ({ default: m.ElementLabPage })));
 const Finale = lazy(() => import('./labs/Elements').then(m => ({ default: m.Finale })));
+const MoleLab = lazy(() => import('./labs/mole/MoleLab').then(m => ({ default: m.MoleLab })));
 const IsoLab = lazy(() => import('./labs/iso/IsoLab').then(m => ({ default: m.IsoLab })));
 const AtomicLab = lazy(() => import('./labs/atomic/AtomicLab').then(m => ({ default: m.AtomicLab })));
 const RatioLab = lazy(() => import('./labs/ratio/RatioLab').then(m => ({ default: m.RatioLab })));
@@ -99,6 +101,7 @@ export default function App() {
     finale: () => navigate({ view: 'finale', gate: null, lab: null }),
     mass: (stage: MassStage = 'intro') => navigate({ view: 'mass', gate: null, lab: null, stage }),
     isotopes: (istage: IsoStage = 'hub') => navigate({ view: 'isotopes', gate: null, lab: null, istage }),
+    mole: (mstage: MoleStage = 'hub') => navigate({ view: 'mole', gate: null, lab: null, mstage }),
     atomic: (astage: AtomicStage = 'welcome') => navigate({ view: 'atomic', gate: null, lab: null, astage }),
     ratio: (rstage: RatioStage = 'welcome') => navigate({ view: 'ratio', gate: null, lab: null, rstage }),
   }), [navigate]);
@@ -415,13 +418,13 @@ export default function App() {
   // =================== قيم العرض ===================
 
   const displayStudent: Student | null = currentStudent
-    ? { ...currentStudent, totalPoints: totals.total, labPoints: { at: totals.at, ca: totals.ca, su: totals.su, si: totals.si, ms: totals.ms, rt: totals.rt, ak: totals.ak, iso: totals.iso } }
+    ? { ...currentStudent, totalPoints: totals.total, labPoints: { at: totals.at, ca: totals.ca, su: totals.su, si: totals.si, ms: totals.ms, rt: totals.rt, ak: totals.ak, iso: totals.iso, mole: totals.mole } }
     : null;
 
   const atomAttempted = Object.keys(progress.tasks).filter(t => t.startsWith('at.')).length;
   const elDone = elementStationsDone(progress.tasks);
 
-  const isSectionView = currentView === 'lab_selection' || currentView === 'questions' || currentView === 'review' || currentView === 'mass' || currentView === 'ratio' || currentView === 'atomic' || currentView === 'isotopes';
+  const isSectionView = currentView === 'lab_selection' || currentView === 'questions' || currentView === 'review' || currentView === 'mass' || currentView === 'ratio' || currentView === 'atomic' || currentView === 'isotopes' || currentView === 'mole';
 
   const notebookLab: LabId = route.view === 'element_lab' && route.lab ? route.lab : 'at';
 
@@ -468,6 +471,14 @@ export default function App() {
             {currentView === 'questions' && (
               <QuestionsSection
                 labs={[{
+                  id: 'mole',
+                  title: 'مختبر المول والكتلة المولية',
+                  tag: 'رحلة بين الجسيمات والمولات والكتل والأحجام',
+                  description: 'ست ألعاب: عجلة الصقور، صندوق المصطلحات، اقتنص الإجابة، مباراة الكرة، خبيرة المختبر، وشدّ الحبل.',
+                  cta: 'الدخول إلى مختبر المول',
+                  art: <GameArt id="wheel" />,
+                  onOpen: () => go.mole('hub'),
+                }, {
                   id: 'isotopes',
                   title: 'مختبر النظائر ومطياف الكتلة',
                   tag: 'ذرات تتشابه في هويتها... وتختلف في أوزانها!',
@@ -500,6 +511,13 @@ export default function App() {
                 onSections={go.labs}
                 onReview={go.review}
               />
+            )}
+            {currentView === 'mole' && (
+              <LazyBoundary>
+                <Suspense fallback={<LoadingPanel />}>
+                  <MoleLab key={scope} scope={scope} stage={route.mstage ?? 'hub'} onStage={s => go.mole(s)} onExit={go.questions} />
+                </Suspense>
+              </LazyBoundary>
             )}
             {currentView === 'isotopes' && (
               <LazyBoundary>

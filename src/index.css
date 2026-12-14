@@ -440,3 +440,27 @@
 @media (prefers-reduced-motion: reduce) {
   .balloon-pop, .falcon-idle, .net-shake, .crowd-row, .flag-wave { animation-duration: 0.01ms; animation-iteration-count: 1; }
 }
+
+/* ===== مختبر المول والكتلة المولية ===== */
+.mole-box { width: 100%; height: 118px; perspective: 520px; display: grid; place-items: center; }
+.mole-cube { position: relative; width: 74px; height: 62px; margin-top: 26px; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(-24deg); }
+.mole-face { position: absolute; border: 2px solid #ddb455; border-radius: 5px; color: #fff6dc; backface-visibility: visible; }
+.mole-front, .mole-back { width: 74px; height: 62px; background: linear-gradient(160deg, #2f5bc4, #142a66); }
+.mole-front { transform: translateZ(33px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.mole-back { transform: translateZ(-33px); }
+.mole-left, .mole-right { width: 66px; height: 62px; left: 4px; background: linear-gradient(160deg, #1f3f99, #0c1a45); }
+.mole-left { transform: rotateY(-90deg) translateZ(37px); }
+.mole-right { transform: rotateY(90deg) translateZ(37px); }
+.mole-inside { width: 70px; height: 62px; left: 2px; top: 2px; display: grid; place-items: center; font-size: 30px; font-weight: 800; border: 0;
+  background: radial-gradient(circle, #fff3c4 0%, #ddb455 40%, transparent 72%); color: #0b1838; opacity: 0; transform: translateZ(0); transition: opacity 0.5s 0.25s, transform 0.7s 0.2s; }
+.mole-lid { width: 74px; height: 66px; top: -66px; left: -2px; background: linear-gradient(200deg, #4a7be6, #1f3f99); transform-origin: 50% 100%;
+  transform: translateZ(-33px) rotateX(-90deg); transition: transform 0.8s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.mole-box.is-open .mole-lid { transform: translateZ(-33px) rotateX(24deg); }
+.mole-box.is-open .mole-inside { opacity: 1; transform: translateY(-34px) translateZ(8px); }
+.mole-box.is-ok .mole-front { background: linear-gradient(160deg, #e0b34c, #8d6722); }
+.mole-box.is-no .mole-front { background: linear-gradient(160deg, #b3304a, #5d1426); }
+.mole-shard { position: absolute; left: 50%; top: 45%; width: 16px; height: 22px; border-radius: 60% 40% 55% 45%; animation: mole-shard 0.65s ease-out forwards; }
+@keyframes mole-shard { from { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; } to { transform: rotate(var(--a)) translateY(-190px) scale(0.4); opacity: 0; } }
+.mole-wobble { animation: mole-wobble 0.6s ease-in-out; }
+@keyframes mole-wobble { 20% { transform: translateX(-10px) rotate(-4deg); } 40% { transform: translateX(9px) rotate(3deg); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .mole-shard, .mole-wobble { animation-duration: 0.01ms; } }
