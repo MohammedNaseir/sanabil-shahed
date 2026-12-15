@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { EXPLAIN_QUESTIONS, MOLE_GAMES } from './data';
 import { MOLE_GAME_TASKS } from '../../content/moleTasks';
 import { useSaved, type MoleApi } from './state';
-import { Banner, GoldBtn, MoleShell, SoloResult, goldBurst, type NavProps } from './ui';
+import { Banner, CheerLine, GoldBtn, MoleShell, SoloResult, goldBurst, type NavProps } from './ui';
 import { shuffle } from '../../engine/shared';
 import { sounds } from '../../utils/audio';
 
@@ -119,6 +119,7 @@ export const Balloons: React.FC<NavProps & { api: MoleApi; onReset: () => void }
           </div>
           {answered && (
             <div className="mt-2 max-w-3xl mx-auto">
+              <CheerLine key={s.i} ok={picked === 0} className="mb-3" />
               <Banner tone={picked === 0 ? 'ok' : 'no'} title={picked === 0 ? PRAISE[s.i % PRAISE.length] : 'ليس هذا هو التفسير الصحيح'}>
                 <p><b className="text-amber-200">التفسير الصحيح:</b> {item.correct}</p>
               </Banner>

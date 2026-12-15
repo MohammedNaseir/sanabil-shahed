@@ -84,7 +84,10 @@ export interface LooksSnap {
 
 export const LooksGame: React.FC<{
   questions: LooksQView[];
-  seconds: number;
+  /** مهلة السؤال بالثواني، أو null بلا مؤقت. */
+  seconds: number | null;
+  /** عبارة تظهر فوق رسالة التصحيح (اختيارية). */
+  cheer?: (ok: boolean) => React.ReactNode;
   tieText: string;
   how: string;
   /** تظهر «الجولة n من 3» (سؤالان في كل جولة). */
@@ -97,8 +100,8 @@ export const LooksGame: React.FC<{
   /** أزرار شاشة النتيجة. */
   finalActions: React.ReactNode;
   shell: (children: React.ReactNode) => React.ReactElement;
-}> = ({ questions, seconds, tieText, how, rounds, saved, done, snapshot, onSnapshot, onFinish, finalActions, shell }) => {
-  const WIN_MS = seconds * 1000;
+}> = ({ questions, seconds, cheer, tieText, how, rounds, saved, done, snapshot, onSnapshot, onFinish, finalActions, shell }) => {
+  const WIN_MS = (seconds ?? 0) * 1000;
   const [snap] = useState(() => snapshot ?? null);
 
   // المغادرة أثناء سؤال مفتوح تعيده إلى شاشة «اعرضي السؤال»
@@ -171,14 +174,14 @@ export const LooksGame: React.FC<{
   const resolveRef = useRef(resolve);
   resolveRef.current = resolve;
   useEffect(() => {
-    if (phase !== 'ask') return;
+    if (phase !== 'ask' || seconds === null) return;
     const t = setInterval(() => {
       const rem = endAt.current - Date.now();
       setRemain(Math.max(0, rem));
       if (rem <= 0) { clearInterval(t); resolveRef.current(null); }
     }, 100);
     return () => clearInterval(t);
-  }, [phase]);
+  }, [phase, seconds]);
 
   const finish = () => {
     const c: [number, number] = correct;
@@ -272,17 +275,17 @@ export const LooksGame: React.FC<{
                   <div className="section-card rounded-3xl p-6 text-center animate-in">
                     <p className="text-sm text-amber-300">السؤال {qi + 1} من 6</p>
                     <p className="mt-1 font-display text-3xl" style={{ color: TEAM[girl] }}>دور {nm(girl)}</p>
-                    <p className="mt-1 text-slate-200">أمامك {seconds} ثانية للإجابة. هل أنتِ جاهزة؟</p>
+                    <p className="mt-1 text-slate-200">{seconds !== null ? `أمامك ${seconds} ثانية للإجابة. هل أنتِ جاهزة؟` : 'خذي وقتك في الحل. هل أنتِ جاهزة؟'}</p>
                     <GoldBtn className="mt-4" onClick={show}>اعرضي السؤال</GoldBtn>
                   </div>
                 )}
                 {(phase === 'ask' || phase === 'feedback') && (
-                  <div className={`section-card rounded-3xl p-5 sm:p-6 animate-in ${phase === 'ask' && remain <= 5000 ? 'ring-2 ring-rose-400/80' : ''}`} key={qi}>
+                  <div className={`section-card rounded-3xl p-5 sm:p-6 animate-in ${phase === 'ask' && seconds !== null && remain <= 5000 ? 'ring-2 ring-rose-400/80' : ''}`} key={qi}>
                     <div className="flex items-start gap-4">
                       <h3 className="flex-1 min-w-0 text-xl sm:text-2xl leading-[2.1] text-white">{q.q}</h3>
-                      {phase === 'ask' && <Ring remain={remain} total={WIN_MS} />}
+                      {phase === 'ask' && seconds !== null && <Ring remain={remain} total={WIN_MS} />}
                     </div>
-                    {phase === 'ask' && remain <= 5000 && <p className="mt-1 text-rose-300 font-bold animate-pulse" role="alert">اقترب الوقت!</p>}
+                    {phase === 'ask' && seconds !== null && remain <= 5000 && <p className="mt-1 text-rose-300 font-bold animate-pulse" role="alert">اقترب الوقت!</p>}
                     <div className="mt-4 grid gap-2.5" role="group" aria-label="الخيارات">
                       {q.options.map((opt, i) => {
                         const st = phase === 'ask' ? 'idle' : i === q.a ? 'right' : i === chosen ? 'wrong' : 'dim';
@@ -299,6 +302,7 @@ export const LooksGame: React.FC<{
                     </div>
                     {phase === 'feedback' && last && (
                       <>
+                        {cheer && <div className="mt-4">{cheer(last.ok)}</div>}
                         <Banner tone={last.ok ? 'ok' : 'no'} title={last.timeout ? LOOKS_PHRASES.timeout : last.ok ? LOOKS_PHRASES.ok : LOOKS_PHRASES.no} className="mt-4">
                           {last.ok ? <p>+1 نقطة لـ <b>{nm(girl)}</b>، وفُتحت لها مرحلة «{stage.title}».</p> : <p>لا نقطة ولا مرحلة جديدة لهذا السؤال.</p>}
                           {q.answer}

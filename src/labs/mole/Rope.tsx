@@ -4,7 +4,7 @@
  * تُسأل المسائل الست كلها، ثم يفوز من بلغت العلامةُ منطقةَ فوزه (خطوتان)، وإلا فالتعادل.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { MOLE_GAMES, PLAYER_COLORS, ROPE_CALCS, TIE_TEXT, feminine } from './data';
+import { MOLE_GAMES, PLAYER_COLORS, ROPE_CALCS, ROPE_SECONDS, TIE_TEXT, feminine } from './data';
 import { MOLE_GAME_TASKS } from '../../content/moleTasks';
 import { useSaved, type MoleApi } from './state';
 import { Banner, CalcCard, DuelBoard, GoldBtn, MoleShell, NameFields, QuietBtn, ReplayBtn, goldBurst, type NavProps } from './ui';
@@ -71,6 +71,24 @@ export const Rope: React.FC<NavProps & { api: MoleApi; onReset: () => void }> = 
     if (winner !== null) goldBurst(110);
   };
 
+  // المؤقت الوحيد في المختبر: 40 ثانية لكل مسألة؛ انتهاء الوقت لا يحرّك الحبل
+  const [remain, setRemain] = useState(ROPE_SECONDS * 1000);
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  const open = s.phase === 'play' && s.picks[s.qi] === null;
+  useEffect(() => {
+    if (!open) return;
+    const endAt = Date.now() + ROPE_SECONDS * 1000;
+    setRemain(ROPE_SECONDS * 1000);
+    const t = setInterval(() => {
+      const r = endAt - Date.now();
+      setRemain(Math.max(0, r));
+      if (r <= 0) { clearInterval(t); submitRef.current([], false); }
+    }, 200);
+    return () => clearInterval(t);
+  }, [open, s.qi]);
+  const timedOut = picks !== null && picks.length === 0;
+
   const ok = results[s.qi];
   const inZone = ropeWinner(target);
 
@@ -102,11 +120,20 @@ export const Rope: React.FC<NavProps & { api: MoleApi; onReset: () => void }> = 
 
           {s.phase === 'play' && (
             <div className="mt-3">
+              {picks === null && (
+                <div className={`mb-3 section-card rounded-2xl px-4 py-3 flex items-center gap-3 ${remain <= 10000 ? 'ring-2 ring-rose-400/80' : ''}`} role="timer" aria-label={`متبقٍ ${Math.ceil(remain / 1000)} ثانية`}>
+                  <span className={`shrink-0 font-display text-2xl sm:text-3xl tabular-nums ${remain <= 10000 ? 'text-rose-300 animate-pulse' : 'text-amber-300'}`}>⏱ {Math.ceil(remain / 1000)}</span>
+                  <div className="flex-1 h-3 rounded-full bg-white/10 overflow-hidden">
+                    <div className={`h-full rounded-full transition-[width] duration-200 ${remain <= 10000 ? 'bg-rose-400' : 'bg-gradient-to-l from-amber-300 to-amber-500'}`} style={{ width: `${(remain / (ROPE_SECONDS * 1000)) * 100}%` }} />
+                  </div>
+                  <span className="shrink-0 text-sm text-slate-200">ثانية</span>
+                </div>
+              )}
               <CalcCard key={s.qi} calc={shownCalc} female={owner === 1} picked={picks} onSubmit={submit}
                 heading={<>دور <b style={{ color: PLAYER_COLORS[owner] }}>{names[owner]}</b> — {owner === 1 ? 'أجيبي' : 'أجب'} لتسحب{owner === 1 ? 'ي' : ''} الحبل</>} />
               {picks !== null && !pulling && (
                 <div className="mt-3 section-card rounded-3xl p-4">
-                  <Banner tone={ok ? 'ok' : 'no'} title={ok ? `سحبة قوية! العلامة تقترب من ${names[owner]}` : 'لم يتحرك الحبل'} />
+                  <Banner tone={ok ? 'ok' : 'no'} title={ok ? `سحبة قوية! العلامة تقترب من ${names[owner]}` : timedOut ? '⏰ انتهى الوقت! لم يتحرك الحبل' : 'لم يتحرك الحبل'} />
                   <GoldBtn className="mt-3" onClick={next}>{s.qi < N - 1 ? `السؤال التالي ← ${names[((s.qi + 1) % 2) as 0 | 1]}` : 'إعلان النتيجة'}</GoldBtn>
                 </div>
               )}

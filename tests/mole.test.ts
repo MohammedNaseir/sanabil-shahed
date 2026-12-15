@@ -30,7 +30,10 @@ test('مسائل التحديات: ست لكل لعبة، دون تكرار بي
   }
   const all = [...MATCH_CALCS, ...LOOKS_CALCS, ...ROPE_CALCS].map(c => c.q);
   assert.equal(new Set(all).size, 18);
-  assert.deepEqual(MATCH_CALCS[3].parts.map(p => p.o[p.a]), ['58 غم/مول', '164 غم/مول', '666 غم/مول', '16 غم/مول', '32 غم/مول']);
+  assert.equal(MATCH_CALCS[3].parts.length, 1, 'القسم الأول فقط من السؤال الرابع');
+  assert.equal(MATCH_CALCS[3].parts[0].o[MATCH_CALCS[3].parts[0].a], '58 غم/مول');
+  assert.ok(MATCH_CALCS[3].q.includes('Mg(OH)₂'));
+  for (const c of MATCH_CALCS) assert.equal(c.parts.length, 1);
 });
 
 test('القيم الحسابية صحيحة', () => {
@@ -86,4 +89,39 @@ test('مهام المول: البادئات والنقاط', () => {
   const t = moleTaskTable();
   assert.equal(Object.values(t).reduce((a, b) => a + b, 0), 350);
   assert.equal(Object.keys(t).length, Object.values(MOLE_GAME_TASKS).reduce((a, g) => a + g.ids.length, 0));
+});
+
+test('العبارات التحفيزية: صحيحة وخاطئة ومؤنثة، ولا تتكرر العبارة نفسها مرتين متتاليتين', async () => {
+  const { CHEERS, pickCheer } = await import('../src/labs/mole/cheers');
+  assert.ok(CHEERS.ok.includes('أحسنت يا صقر! تفاعلك الكيميائي في الاتجاه الصحيح! 🦅'));
+  assert.ok(CHEERS.no.includes('لا بأس يا صقر، أعد ترتيب أفكارك! 🦅'));
+  let prev = '';
+  for (let i = 0; i < 40; i++) {
+    const ok = i % 3 !== 0;
+    const t = pickCheer(ok, i % 2 === 0, () => 0);
+    assert.ok((ok ? [...CHEERS.ok, ...CHEERS.okF] : [...CHEERS.no, ...CHEERS.noF]).includes(t));
+    assert.notEqual(t, prev);
+    prev = t;
+  }
+});
+
+test('المؤقت في شدّ الحبل وحده (40 ثانية)، والألعاب الأخرى بلا مؤقت', async () => {
+  const { ROPE_SECONDS, MOLE_GAMES } = await import('../src/labs/mole/data');
+  assert.equal(ROPE_SECONDS, 40);
+  for (const g of MOLE_GAMES) {
+    assert.ok(g.hook.length > 0 && g.hook.length < 70, g.id);
+    if (g.id !== 'rope') assert.ok(!/ثانية/.test(g.badge), g.id);
+  }
+  assert.equal(new Set(MOLE_GAMES.map(g => g.hook)).size, 6);
+});
+
+test('الملعب: التسديدة تبدأ من علامة الجزاء وتنتهي داخل الشباك للمرميين', async () => {
+  const { goalToWorld, L, G } = await import('../src/labs/mole/Stadium');
+  const shot = makeShot({ x: 0, y: 1 }, 0);
+  for (const side of [0, 1] as const) {
+    const start = goalToWorld(side, ballAt(shot, 0));
+    assert.ok(Math.abs(Math.abs(start.X) - (L - G * 8)) < 1e-9);
+    const end = goalToWorld(side, ballAt({ ...shot, result: 'goal' }, 1));
+    assert.ok(Math.abs(end.X) > L, 'الكرة خلف خط المرمى');
+  }
 });

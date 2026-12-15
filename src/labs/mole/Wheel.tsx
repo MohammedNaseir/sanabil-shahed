@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { LETTERS, MOLE_GAMES, WHEEL_QUESTIONS } from './data';
 import { MOLE_GAME_TASKS } from '../../content/moleTasks';
 import { useSaved, type MoleApi } from './state';
-import { Banner, Choice, GOLD, GoldBtn, MoleShell, SoloResult, goldBurst, type NavProps } from './ui';
+import { Banner, CheerLine, Choice, GOLD, GoldBtn, MoleShell, SoloResult, goldBurst, type NavProps } from './ui';
 import { sounds } from '../../utils/audio';
 
 const META = MOLE_GAMES[0];
@@ -127,7 +127,8 @@ export const Wheel: React.FC<NavProps & { api: MoleApi; onReset: () => void }> =
                   </div>
                   {answered && (
                     <>
-                      <Banner tone={picked === q.a ? 'ok' : 'no'} title={picked === q.a ? 'أحسنت! +1 إجابة صحيحة' : 'إجابة غير صحيحة'} className="mt-4">
+                      <CheerLine ok={picked === q.a} className="mt-4" />
+                      <Banner tone={picked === q.a ? 'ok' : 'no'} title={picked === q.a ? 'أحسنت! +1 إجابة صحيحة' : 'إجابة غير صحيحة'} className="mt-3">
                         <p>الإجابة الصحيحة: <b className="text-amber-200">{LETTERS[q.a]}. <bdi>{q.o[q.a]}</bdi></b></p>
                       </Banner>
                       <GoldBtn className="mt-3" onClick={() => setS(v => ({ ...v, cur: null, end: doneN === N }))}>{doneN === N ? 'عرض النتيجة النهائية' : 'متابعة'}</GoldBtn>

@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { BOX_TERMS, MOLE_GAMES } from './data';
 import { MOLE_GAME_TASKS } from '../../content/moleTasks';
 import { useSaved, type MoleApi } from './state';
-import { Banner, Choice, GoldBtn, MoleShell, SoloResult, goldBurst, type NavProps } from './ui';
+import { Banner, CheerLine, Choice, GoldBtn, MoleShell, SoloResult, goldBurst, type NavProps } from './ui';
 import { shuffle } from '../../engine/shared';
 import { sounds } from '../../utils/audio';
 
@@ -85,8 +85,9 @@ export const Boxes: React.FC<NavProps & { api: MoleApi; onReset: () => void }> =
                     state={!answered ? 'idle' : i === right ? 'right' : i === picked ? 'wrong' : 'dim'}>{t.term}</Choice>
                 ))}
               </div>
+              {answered && <CheerLine key={s.active ?? -1} ok={picked === right} className="mt-4" />}
               {answered && (
-                <Banner tone={picked === right ? 'ok' : 'no'} title={picked === right ? 'أحسنت! إجابة صحيحة' : 'إجابة غير صحيحة'} className="mt-4">
+                <Banner tone={picked === right ? 'ok' : 'no'} title={picked === right ? 'أحسنت! إجابة صحيحة' : 'إجابة غير صحيحة'} className="mt-3">
                   <p>المصطلح الصحيح: <b className="text-amber-300 font-display text-xl">{item.term}</b></p>
                 </Banner>
               )}

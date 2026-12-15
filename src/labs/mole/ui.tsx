@@ -9,8 +9,19 @@ import { Banner, GoldBtn, QuietBtn } from '../mass/ui';
 import { SoundToggle } from '../ratio/ui';
 import { ConfirmReset } from '../atomic/ui';
 import { LETTERS, type Calc, type MoleMeta } from './data';
+import { pickCheer } from './cheers';
 
 export { Banner, Choice, GOLD, GoldBtn, QuietBtn, goldBurst } from '../mass/ui';
+
+/** عبارة تحفيزية قصيرة بعد الإجابة (تُختار مرة واحدة عند ظهورها). */
+export const CheerLine: React.FC<{ ok: boolean; female?: boolean; className?: string }> = ({ ok, female, className = '' }) => {
+  const [text] = useState(() => pickCheer(ok, female));
+  return (
+    <p role="status" className={`mole-cheer flex items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-center font-display text-base sm:text-lg leading-relaxed ${ok ? 'border-amber-400/60 bg-amber-400/15 text-amber-100' : 'border-[#6f9bf5]/50 bg-[#2f6fd6]/15 text-[#dbe7ff]'} ${className}`}>
+      {text}
+    </p>
+  );
+};
 
 export interface NavProps { onHub: () => void; onExit: () => void }
 
@@ -94,7 +105,7 @@ export const CalcCard: React.FC<{
     <div className="section-card rounded-3xl p-4 sm:p-6 animate-in">
       <div className="text-sm text-amber-300">{heading}</div>
       <p className="mt-1 text-lg sm:text-2xl leading-[2] text-white">{calc.q}</p>
-      {calc.given && <p className="text-[14px] sm:text-base leading-loose text-sky-200">{calc.given}</p>}
+      {calc.given && <p className="text-[14px] sm:text-base leading-loose text-[#b9cdf5]">{calc.given}</p>}
       {calc.parts.map((p, i) => (
         <fieldset key={i} className="mt-3 border-0 p-0 m-0 min-w-0">
           {p.label && <legend className="font-display text-lg text-amber-200" dir="auto">{p.label}</legend>}
@@ -114,8 +125,9 @@ export const CalcCard: React.FC<{
         </fieldset>
       ))}
       {!locked && <GoldBtn className="mt-4" disabled={!ready} onClick={() => onSubmit(sel as number[], calc.parts.every((p, i) => sel[i] === p.a))}>{female ? 'اعتمدي الإجابة' : 'اعتمد الإجابة'}</GoldBtn>}
+      {locked && <CheerLine ok={ok} female={female} className="mt-4" />}
       {locked && (
-        <Banner tone={ok ? 'ok' : 'no'} title={ok ? (female ? 'أحسنتِ! إجابة صحيحة' : 'أحسنت! إجابة صحيحة') : 'إجابة غير صحيحة'} className="mt-4">
+        <Banner tone={ok ? 'ok' : 'no'} title={ok ? (female ? 'أحسنتِ! إجابة صحيحة' : 'أحسنت! إجابة صحيحة') : 'إجابة غير صحيحة'} className="mt-3">
           <p>الإجابة الصحيحة:</p>
           {calc.answer.map(a => <p key={a}><bdi className="font-bold text-amber-200">{a}</bdi></p>)}
         </Banner>

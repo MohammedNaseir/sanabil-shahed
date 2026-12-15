@@ -464,3 +464,26 @@
 .mole-wobble { animation: mole-wobble 0.6s ease-in-out; }
 @keyframes mole-wobble { 20% { transform: translateX(-10px) rotate(-4deg); } 40% { transform: translateX(9px) rotate(3deg); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .mole-shard, .mole-wobble { animation-duration: 0.01ms; } }
+
+/* مختبر المول: العبارات التحفيزية والواجهة والمباراة وشدّ الحبل */
+@keyframes mole-cheer { 0% { opacity: 0; transform: translateY(8px) scale(0.94); } 60% { opacity: 1; transform: translateY(-2px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+.mole-cheer { animation: mole-cheer 0.45s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@keyframes mole-orbit { to { transform: rotate(360deg); } }
+.mole-orbit { transform-box: fill-box; transform-origin: center; animation: mole-orbit 26s linear infinite; }
+@keyframes mole-drift { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 0.9; transform: translateY(-10px); } }
+.mole-drift { animation: mole-drift 5s ease-in-out infinite; }
+@keyframes fan-jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9px); } }
+.fan { animation: crowd-bob 1.6s ease-in-out infinite; }
+.fans-cheer .fan { animation: fan-jump 0.42s ease-in-out infinite; }
+@keyframes flag-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+.fan-flag { transform-box: fill-box; transform-origin: 0% 100%; animation: flag-sway 1.4s ease-in-out infinite; }
+.fans-cheer .fan-flag { animation-duration: 0.4s; }
+@keyframes chant-up { 0% { opacity: 0; transform: translateY(10px) scale(0.8); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+.chant { transform-box: fill-box; transform-origin: center; animation: chant-up 1.9s ease-out both; }
+@keyframes celebrate-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+.celebrate-hop { animation: celebrate-hop 0.5s ease-in-out infinite; }
+@keyframes rope-strain { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
+.rope-strain { animation: rope-strain 0.35s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mole-cheer, .mole-orbit, .mole-drift, .fan, .fan-flag, .chant, .celebrate-hop, .rope-strain { animation-duration: 0.01ms; animation-iteration-count: 1; }
+}

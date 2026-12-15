@@ -106,3 +106,55 @@ export const GameArt: React.FC<{ id: MoleGameId }> = ({ id }) => (
     )}
   </svg>
 );
+
+/** خلفية الواجهة الرئيسية: عمق كحلي بتوهّج ملكي، شبكة حلقات بنزين خافتة، مدارات ذرية، صيغ المول، ومنضدة زجاجيات. */
+export const MoleHeroBg: React.FC = () => (
+  <svg viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden="true">
+    <defs>
+      <radialGradient id="mh-base" cx="22%" cy="42%" r="85%"><stop offset="0" stopColor="#1f4bb0" /><stop offset="0.45" stopColor="#0d1f55" /><stop offset="1" stopColor="#040a20" /></radialGradient>
+      <radialGradient id="mh-gold" cx="85%" cy="8%" r="45%"><stop offset="0" stopColor="#ddb455" stopOpacity="0.28" /><stop offset="1" stopColor="#ddb455" stopOpacity="0" /></radialGradient>
+      <pattern id="mh-hex" width="84" height="72.75" patternUnits="userSpaceOnUse">
+        <path d="M21 0 H63 L84 36.4 L63 72.75 H21 L0 36.4 Z" fill="none" stroke="#6f9bf5" strokeOpacity="0.09" strokeWidth="1.4" />
+      </pattern>
+      <linearGradient id="mh-bench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1a45" stopOpacity="0" /><stop offset="1" stopColor="#030817" /></linearGradient>
+      <linearGradient id="mh-liquid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6f9bf5" /><stop offset="1" stopColor="#1f3f99" /></linearGradient>
+      <radialGradient id="mh-vig" cx="50%" cy="50%" r="75%"><stop offset="0.6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.55" /></radialGradient>
+    </defs>
+    <rect width="1200" height="620" fill="url(#mh-base)" />
+    <rect width="1200" height="620" fill="url(#mh-gold)" />
+    <rect width="1200" height="620" fill="url(#mh-hex)" />
+    {/* مدارات ذرية كبيرة حول الصقر (يسارًا) */}
+    <g transform="translate(170 260)" fill="none">
+      <g className="mole-orbit"><ellipse rx="210" ry="70" stroke="#6f9bf5" strokeOpacity="0.28" strokeWidth="1.6" /><circle cx="210" cy="0" r="6" fill="#ddb455" /></g>
+      <g className="mole-orbit" style={{ animationDuration: '34s' }}><ellipse rx="210" ry="70" transform="rotate(60)" stroke="#6f9bf5" strokeOpacity="0.22" strokeWidth="1.4" /><circle cx="-105" cy="-182" r="5" fill="#cfd9f5" /></g>
+      <g className="mole-orbit" style={{ animationDuration: '42s', animationDirection: 'reverse' }}><ellipse rx="210" ry="70" transform="rotate(-60)" stroke="#ddb455" strokeOpacity="0.2" strokeWidth="1.4" /><circle cx="-105" cy="182" r="5" fill="#ddb455" /></g>
+    </g>
+    {/* جزيء الميثان (كرات وعيدان) خافت أعلى اليمين */}
+    <g transform="translate(1060 120)" opacity="0.34">
+      {[[-62, -30], [58, -38], [-30, 58], [44, 48]].map(([x, y], i) => <g key={i}><path d={`M0 0 L${x} ${y}`} stroke="#cfd9f5" strokeWidth="6" /><circle cx={x} cy={y} r="14" fill="#e9eefb" /></g>)}
+      <circle r="26" fill="#2a2f45" stroke="#6f9bf5" strokeWidth="3" />
+    </g>
+    {/* صيغ المول */}
+    <g fontFamily="Cairo, 'Times New Roman', serif" fontStyle="italic" fill="#f6e2a8">
+      {[['n = m ÷ M', 650, 80, 0.2, 30], ['Nₐ = 6.023 × 10²³', 860, 560, 0.18, 28], ['V = n × 22.4 L', 420, 590, 0.16, 26], ['N = n × Nₐ', 1110, 330, 0.16, 26]].map(([t, x, y, o, f]) => (
+        <text key={t as string} x={x as number} y={y as number} opacity={o as number} fontSize={f as number} textAnchor="middle" direction="ltr">{t}</text>
+      ))}
+    </g>
+    {/* منضدة زجاجيات مضيئة أسفل المشهد */}
+    <rect y="470" width="1200" height="150" fill="url(#mh-bench)" />
+    <path d="M0 548 H1200" stroke="#ddb455" strokeOpacity="0.35" strokeWidth="2" />
+    <g opacity="0.28">
+      {[[520, 'f'], [610, 'b'], [700, 't'], [790, 'f'], [900, 'b'], [990, 't'], [1090, 'f']].map(([x, k]) => {
+        const X = x as number;
+        if (k === 'f') return <g key={X}><path d={`M${X - 9} 484 H${X + 9} V502 L${X + 30} 546 H${X - 30} L${X - 9} 502 Z`} fill="none" stroke="#cfd9f5" strokeWidth="2.4" /><path d={`M${X - 21} 528 H${X + 21} L${X + 30} 546 H${X - 30} Z`} fill="url(#mh-liquid)" /></g>;
+        if (k === 'b') return <g key={X}><path d={`M${X - 20} 496 V546 H${X + 20} V496`} fill="none" stroke="#cfd9f5" strokeWidth="2.4" /><rect x={X - 18} y="520" width="36" height="25" fill="#ddb455" opacity="0.8" /></g>;
+        return <g key={X}><rect x={X - 7} y="478" width="14" height="68" rx="7" fill="none" stroke="#cfd9f5" strokeWidth="2.4" /><rect x={X - 5} y="514" width="10" height="30" rx="5" fill="#6f9bf5" /></g>;
+      })}
+    </g>
+    {/* غبار ذهبي */}
+    {[[300, 90], [470, 180], [720, 220], [940, 160], [1010, 440], [610, 420], [380, 360], [120, 520], [1150, 520], [820, 330]].map(([x, y], i) => (
+      <circle key={i} className="mole-drift" style={{ animationDelay: `${(i * 0.53) % 5}s` }} cx={x} cy={y} r={i % 3 ? 2.2 : 3.2} fill="#f6e2a8" />
+    ))}
+    <rect width="1200" height="620" fill="url(#mh-vig)" />
+  </svg>
+);

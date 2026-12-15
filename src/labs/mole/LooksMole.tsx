@@ -1,16 +1,15 @@
 /**
  * خبيرة المختبر | تحدّي الصقورات: اللعبة نفسها التي في مختبر النظائر (LooksGame) بمسائل المول 7–12،
- * بصيغة المؤنث، وبمهلة 60 ثانية لأن المسائل حسابية. التقدّم والإطلالات محفوظة، وبلا أصوات.
+ * بصيغة المؤنث، وبلا مؤقت. التقدّم والإطلالات محفوظة، وبلا أصوات.
  */
 import React from 'react';
 import { LooksGame, type LooksSnap } from '../iso/Looks';
 import { LOOKS_CALCS, MOLE_GAMES, TIE_TEXT } from './data';
 import { MOLE_GAME_TASKS } from '../../content/moleTasks';
 import type { MoleApi } from './state';
-import { GoldBtn, MoleShell, QuietBtn, ReplayBtn, type NavProps } from './ui';
+import { CheerLine, GoldBtn, MoleShell, QuietBtn, ReplayBtn, type NavProps } from './ui';
 
 const META = MOLE_GAMES[4];
-export const LOOKS_MOLE_SECONDS = 60;
 
 const QUESTIONS = LOOKS_CALCS.map(c => ({
   q: c.q,
@@ -30,7 +29,8 @@ export const LooksMole: React.FC<NavProps & { api: MoleApi; onReset: () => void 
   return (
     <LooksGame
       questions={QUESTIONS}
-      seconds={LOOKS_MOLE_SECONDS}
+      seconds={null}
+      cheer={ok => <CheerLine ok={ok} female />}
       tieText={TIE_TEXT}
       how={META.how}
       rounds

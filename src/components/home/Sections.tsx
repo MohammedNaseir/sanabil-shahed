@@ -139,7 +139,7 @@ export const SectionsScreen: React.FC<{ onQuestions: () => void; onReview: () =>
  * مختبرات الأسئلة الخاصة بالدروس (لكل درس مختبره) تُمرَّر من App.
  * القسم منفصل تماماً عن مختبرات المراجعة، فلا يظهر فيه مختبر الذرة ولا مختبر العناصر.
  */
-export interface QuestionLabCard { id: string; title: string; tag: string; description: string; cta: string; onOpen: () => void; art?: React.ReactNode }
+export interface QuestionLabCard { id: string; title: string; tag: string; description: string; cta: string; onOpen: () => void; art?: React.ReactNode; motto?: string }
 
 /** تصميم بطاقة النظائر: ذرتان لهما العدد نفسه من البروتونات وتختلفان في عدد النيوترونات، ويمتد بينهما طيف الكتلة. */
 export const IsotopeArt: React.FC = () => (
@@ -175,6 +175,7 @@ export const QuestionsSection: React.FC<{ labs: QuestionLabCard[]; onSections: (
               </div>
             </div>
             <p className="mt-4 text-[15px] leading-loose text-slate-200">{l.description}</p>
+            {l.motto && <p className="mt-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 font-display text-[15px] sm:text-base leading-relaxed text-amber-200">🦅 {l.motto}</p>}
             <GoldButton onClick={l.onOpen} className="mt-6 w-full">{l.cta}</GoldButton>
           </article>
         ))}
